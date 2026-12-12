@@ -2,8 +2,8 @@
 
 **English** | [Français](README.fr.md)
 
-[![CI](https://github.com/YattuX-Pro/dotnet-lab-template/actions/workflows/ci.yml/badge.svg?branch=develop)](https://github.com/YattuX-Pro/dotnet-lab-template/actions/workflows/ci.yml)
-[![Template package](https://github.com/YattuX-Pro/dotnet-lab-template/actions/workflows/template-package.yml/badge.svg?branch=develop)](https://github.com/YattuX-Pro/dotnet-lab-template/actions/workflows/template-package.yml)
+[![CI](https://github.com/YattuX-Pro/dotnet-clean-architecture-template/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YattuX-Pro/dotnet-clean-architecture-template/actions/workflows/ci.yml)
+[![Template package](https://github.com/YattuX-Pro/dotnet-clean-architecture-template/actions/workflows/template-package.yml/badge.svg?branch=main)](https://github.com/YattuX-Pro/dotnet-clean-architecture-template/actions/workflows/template-package.yml)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 

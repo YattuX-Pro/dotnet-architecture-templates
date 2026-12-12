@@ -34,4 +34,4 @@ dotnet new uninstall Yatt.Templates
 
 ## Documentation
 
-Source code and full documentation: https://github.com/YattuX-Pro/dotnet-lab-template
+Source code and full documentation: https://github.com/YattuX-Pro/dotnet-clean-architecture-template
