@@ -1,41 +1,37 @@
 # Yatt.Templates
 
-Template `dotnet new` d'une API .NET 10 en Clean Architecture, prête à l'emploi :
+`dotnet new` templates for production-ready .NET 10 services.
 
-- couches **Domain**, **Application**, **Infrastructure** (EF Core + PostgreSQL) et **Api** (Minimal APIs, ProblemDetails, OpenAPI, `/health`) ;
-- tests unitaires, tests d'architecture (NetArchTest) et tests d'intégration (Testcontainers) ;
-- Central Package Management, Dockerfile, `docker compose` et CI GitHub Actions.
+| Template | Short name | Description |
+| --- | --- | --- |
+| Clean Architecture API | `yatt-clean` | Minimal API on .NET 10 with Domain, Application, Infrastructure and Api layers, an in-house mediator with logging and validation behaviors, ProblemDetails error handling, EF Core and PostgreSQL with a Unit of Work, and unit, architecture and integration tests (Testcontainers). Includes Dockerfile, Docker Compose and GitHub Actions CI. |
 
-## Installation
+## Install
 
 ```bash
 dotnet new install Yatt.Templates
 ```
 
-## Créer un projet
+## Create a solution
 
 ```bash
-dotnet new yatt-clean -o TaskFlow
-cd TaskFlow
-dotnet build TaskFlow.slnx
-dotnet test --solution TaskFlow.slnx
+dotnet new yatt-clean -o Contoso.Orders
+cd Contoso.Orders
+dotnet build Contoso.Orders.slnx
+dotnet test --solution Contoso.Orders.slnx
 ```
 
-Le nom donné à `-o` (ou à `-n`) remplace `Lab` partout : solution, projets, dossiers et namespaces.
+The name passed to `-n` or `-o` replaces the `Lab.` prefix in the solution, project names, folders and namespaces.
 
-## Templates inclus
+Requirements: .NET SDK 10 and Docker (PostgreSQL and integration tests).
 
-| Commande | Contenu |
-| --- | --- |
-| `dotnet new yatt-clean -o TaskFlow` | API .NET 10 en Clean Architecture |
-
-D'autres templates (modulith, microservices) rejoindront ce même package.
-
-## Mise à jour et désinstallation
+## Update or uninstall
 
 ```bash
-dotnet new update                      # passe à la dernière version publiée
+dotnet new update
 dotnet new uninstall Yatt.Templates
 ```
 
-Code source : https://github.com/YattuX-Pro/dotnet-lab-template
+## Documentation
+
+Source code and full documentation: https://github.com/YattuX-Pro/dotnet-lab-template
