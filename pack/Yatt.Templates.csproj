@@ -12,8 +12,8 @@
     <Description>dotnet new templates for production-ready .NET 10 services: Clean Architecture Minimal API with an in-house mediator, ProblemDetails, EF Core + PostgreSQL, unit/architecture/integration tests, Docker and GitHub Actions CI. Usage: dotnet new install Yatt.Templates, then dotnet new yatt-clean -o MyService.</Description>
     <PackageTags>dotnet-new;templates;clean-architecture;aspnetcore;minimal-api;efcore;postgresql</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/YattuX-Pro/dotnet-lab-template</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/YattuX-Pro/dotnet-lab-template</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/YattuX-Pro/dotnet-clean-architecture-template</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/YattuX-Pro/dotnet-clean-architecture-template</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
 
