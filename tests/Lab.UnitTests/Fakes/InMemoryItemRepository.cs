@@ -14,5 +14,8 @@ internal sealed class InMemoryItemRepository : IItemRepository
     public Task<Item?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         Task.FromResult(All.SingleOrDefault(item => item.Id == id));
 
+    public Task<bool> ExistsWithTitleAsync(string title, CancellationToken cancellationToken) =>
+        Task.FromResult(All.Exists(item => item.Title == title));
+
     public void Add(Item item) => All.Add(item);
 }

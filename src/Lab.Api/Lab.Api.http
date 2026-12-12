@@ -14,3 +14,12 @@ POST {{api}}/items
 Content-Type: application/json
 
 { "title": "" }
+
+### Titre déjà utilisé : 409 ProblemDetails (lancez « Créer un élément » deux fois)
+POST {{api}}/items
+Content-Type: application/json
+
+{ "title": "Premier élément" }
+
+### Élément introuvable : 404 ProblemDetails
+GET {{api}}/items/0190a000-0000-7000-8000-000000000001

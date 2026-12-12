@@ -16,5 +16,6 @@ Déjà disponible :
 - [`unit-of-work.md`](unit-of-work.md) : le Unit of Work, pourquoi les dépôts n'enregistrent plus eux-mêmes.
 - [`pipeline-behaviors.md`](pipeline-behaviors.md) : commandes, requêtes, handlers et le pipeline qui journalise chaque message.
 - [`features.md`](features.md) : ranger l'Application par feature et par cas d'utilisation (vertical slices), sans configuration Mapster.
+- [`gestion-des-erreurs.md`](gestion-des-erreurs.md) : des erreurs typées (404, 409, 500) et un format unique, ProblemDetails avec un traceId.
 
 Chaque fichier se termine par un exercice et un lien vers la documentation officielle.

@@ -43,4 +43,20 @@ public sealed class CreateItemCommandHandlerTests
         unitOfWork.Items.All.ShouldBeEmpty();
         unitOfWork.SaveCount.ShouldBe(0);
     }
+
+    [Fact]
+    public async Task HandleAsync_leve_ConflictException_si_le_titre_est_deja_utilise()
+    {
+        var unitOfWork = new FakeUnitOfWork();
+        var handler = new CreateItemCommandHandler(unitOfWork, TimeProvider.System);
+        await handler.HandleAsync(new CreateItemCommand("Lab 01"), TestContext.Current.CancellationToken);
+
+        // Les espaces autour sont retirés par le domaine : « Lab 01 » et «  Lab 01  » sont le même titre.
+        var exception = await Should.ThrowAsync<ConflictException>(
+            () => handler.HandleAsync(new CreateItemCommand("  Lab 01  "), TestContext.Current.CancellationToken));
+
+        exception.Message.ShouldBe("Un élément porte déjà le titre « Lab 01 ».");
+        unitOfWork.Items.All.ShouldHaveSingleItem();
+        unitOfWork.SaveCount.ShouldBe(1);
+    }
 }

@@ -18,10 +18,12 @@ internal static class ItemEndpoints
             return TypedResults.Created($"/items/{item.Id}", item);
         });
 
-        group.MapGet("/{id:guid}", async Task<IResult> (Guid id, ISender sender, CancellationToken cancellationToken) =>
+        // Pas de « if (item is null) » ici : un élément introuvable lève NotFoundException,
+        // et NotFoundExceptionHandler répond 404. L'endpoint ne décrit que le cas qui marche.
+        group.MapGet("/{id:guid}", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
         {
             var item = await sender.SendAsync(new GetItemQuery(id), cancellationToken);
-            return item is null ? TypedResults.NotFound() : TypedResults.Ok(item);
+            return TypedResults.Ok(item);
         });
 
         return app;
