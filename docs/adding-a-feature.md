@@ -1,5 +1,7 @@
 # Adding a feature
 
+**English** | [Français](fr/adding-a-feature.md)
+
 This guide walks through two common changes:
 
 - [adding a use case to an existing feature](#add-a-use-case) (a `RenameItem` command exposed as `PUT /items/{id}`);

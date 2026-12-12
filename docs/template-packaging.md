@@ -1,5 +1,7 @@
 # Template packaging
 
+**English** | [Français](fr/template-packaging.md)
+
 This repository is both a working solution and the source of the `Yatt.Templates` NuGet package. This page is for maintainers of the template; it does not apply to generated solutions.
 
 ## Files involved

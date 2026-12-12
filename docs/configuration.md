@@ -1,5 +1,7 @@
 # Configuration
 
+**English** | [Français](fr/configuration.md)
+
 ## Application settings
 
 The API uses the standard ASP.NET Core configuration stack: `appsettings.json`, `appsettings.{Environment}.json`, user secrets (Development), environment variables, then command-line arguments.

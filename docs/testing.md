@@ -1,5 +1,7 @@
 # Testing
 
+**English** | [Français](fr/testing.md)
+
 The solution has three test projects. All use xUnit v3 on Microsoft.Testing.Platform (configured in [`global.json`](../global.json)) and Shouldly for assertions.
 
 ```bash

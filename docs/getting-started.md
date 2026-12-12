@@ -1,5 +1,7 @@
 # Getting started
 
+**English** | [Français](fr/getting-started.md)
+
 ## Requirements
 
 | Tool | Version | Used for |
