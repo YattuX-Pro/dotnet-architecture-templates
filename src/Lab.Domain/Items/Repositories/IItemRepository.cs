@@ -12,5 +12,7 @@ public interface IItemRepository
 {
     Task<Item?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<bool> ExistsWithTitleAsync(string title, CancellationToken cancellationToken);
+
     void Add(Item item);
 }

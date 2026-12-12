@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Lab.Api.Endpoints;
 using Lab.Api.ExceptionHandlers;
 using Lab.Application;
@@ -7,9 +8,23 @@ using Lab.Infrastructure.Persistence.Initializers;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
-builder.Services.AddProblemDetails();
-builder.Services.AddExceptionHandler<ValidationExceptionHandler>();
-builder.Services.AddExceptionHandler<DomainExceptionHandler>();
+// Toutes les erreurs sortent au même format, ProblemDetails (RFC 9457), avec deux informations en plus :
+// - instance : la requête qui a échoué, par exemple « GET /items/0190... » ;
+// - traceId : l'identifiant de la requête, écrit aussi dans les logs, pour retrouver la ligne qui explique l'erreur.
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+{
+    var request = context.HttpContext.Request;
+    context.ProblemDetails.Instance ??= $"{request.Method} {request.Path}";
+    context.ProblemDetails.Extensions["traceId"] = Activity.Current?.Id ?? context.HttpContext.TraceIdentifier;
+});
+
+// Un gestionnaire par type d'erreur, essayés dans cet ordre ; le premier qui reconnaît l'exception répond.
+// UnhandledExceptionHandler, en dernier, attrape tout le reste : 500 sans aucun détail technique.
+builder.Services.AddExceptionHandler<ValidationExceptionHandler>();   // 400 + erreurs par champ
+builder.Services.AddExceptionHandler<DomainExceptionHandler>();       // 400 règle métier
+builder.Services.AddExceptionHandler<NotFoundExceptionHandler>();     // 404
+builder.Services.AddExceptionHandler<ConflictExceptionHandler>();     // 409
+builder.Services.AddExceptionHandler<UnhandledExceptionHandler>();    // 500
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);

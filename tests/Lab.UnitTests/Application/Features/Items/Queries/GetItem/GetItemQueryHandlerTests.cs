@@ -1,4 +1,5 @@
 using Lab.Application.Features.Items.Queries.GetItem;
+using Lab.Domain.Exceptions;
 using Lab.Domain.Items.Entities;
 using Lab.UnitTests.Fakes;
 
@@ -20,14 +21,17 @@ public sealed class GetItemQueryHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_renvoie_null_si_l_element_n_existe_pas()
+    public async Task HandleAsync_leve_NotFoundException_si_l_element_n_existe_pas()
     {
         var unitOfWork = new FakeUnitOfWork();
         var handler = new GetItemQueryHandler(unitOfWork);
+        var id = Guid.NewGuid();
 
-        var response = await handler.HandleAsync(new GetItemQuery(Guid.NewGuid()), TestContext.Current.CancellationToken);
+        var exception = await Should.ThrowAsync<NotFoundException>(
+            () => handler.HandleAsync(new GetItemQuery(id), TestContext.Current.CancellationToken));
 
-        response.ShouldBeNull();
+        exception.ResourceName.ShouldBe("Item");
+        exception.Key.ShouldBe(id);
         unitOfWork.SaveCount.ShouldBe(0);
     }
 }

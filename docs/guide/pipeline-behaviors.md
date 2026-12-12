@@ -65,9 +65,10 @@ Séparer commandes et requêtes s'appelle **CQRS** (*Command Query Responsibilit
 | Succès | Information | `Fin de CreateItemCommand en 3,2 ms` |
 | Requête invalide (`ValidationException`) | Warning | `Requête CreateItemCommand invalide après 0,2 ms : Le titre est obligatoire.` |
 | Règle métier non respectée (`DomainException`) | Warning | `Règle métier non respectée dans CreateItemCommand après 0,4 ms : Le titre est obligatoire.` |
+| Introuvable ou conflit (`NotFoundException`, `ConflictException`) | Warning | `GetItemQuery refusé après 1,1 ms : Item « 0190... » est introuvable.` |
 | Toute autre exception | Error | `Échec de CreateItemCommand après 5001 ms` (+ la pile d'appel) |
 
-Une requête invalide ou une règle métier non respectée est une erreur **du client** (l'API répond 400) : ce n'est pas une panne, d'où le simple avertissement. Dans tous les cas l'exception **continue son chemin** (`throw;`) : le comportement observe, il ne cache rien.
+Une requête invalide, une règle métier non respectée, un élément introuvable ou un conflit sont des erreurs **du client** (l'API répond 400, 404 ou 409, voir [gestion-des-erreurs.md](gestion-des-erreurs.md)) : ce n'est pas une panne, d'où le simple avertissement. Dans tous les cas l'exception **continue son chemin** (`throw;`) : le comportement observe, il ne cache rien.
 
 Les messages utilisent des *placeholders* (`{RequestName}`, `{ElapsedMilliseconds}`) et non une chaîne construite avec `$"..."` : c'est la **journalisation structurée**. Un outil comme Seq ou Grafana Loki peut alors filtrer « toutes les requêtes `CreateItemCommand` de plus de 500 ms ».
 

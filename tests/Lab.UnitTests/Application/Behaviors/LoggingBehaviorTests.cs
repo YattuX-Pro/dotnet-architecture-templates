@@ -46,6 +46,27 @@ public sealed class LoggingBehaviorTests
         last.Message.ShouldContain("Le titre est obligatoire.");
     }
 
+    public static TheoryData<Exception> ClientErrors => new()
+    {
+        new NotFoundException("Item", 42),
+        new ConflictException("Un élément porte déjà le titre « Lab 01 »."),
+    };
+
+    [Theory]
+    [MemberData(nameof(ClientErrors))]
+    public async Task Introuvable_ou_conflit_est_un_avertissement_et_l_exception_continue(Exception error)
+    {
+        var thrown = await Should.ThrowAsync<Exception>(
+            () => _behavior.HandleAsync(Command, () => throw error, TestContext.Current.CancellationToken));
+
+        thrown.ShouldBeSameAs(error);
+        var last = _logger.Entries[^1];
+        last.Level.ShouldBe(LogLevel.Warning);
+        last.Exception.ShouldBeSameAs(error);
+        last.Message.ShouldStartWith("CreateItemCommand refusé après ");
+        last.Message.ShouldEndWith(": " + error.Message);
+    }
+
     [Fact]
     public async Task Une_requete_invalide_est_un_avertissement_avec_les_erreurs()
     {

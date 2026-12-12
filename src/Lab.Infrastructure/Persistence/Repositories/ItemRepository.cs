@@ -14,5 +14,8 @@ internal sealed class ItemRepository(AppDbContext db) : IItemRepository
     public Task<Item?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
         db.Items.AsNoTracking().FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 
+    public Task<bool> ExistsWithTitleAsync(string title, CancellationToken cancellationToken) =>
+        db.Items.AnyAsync(item => item.Title == title, cancellationToken);
+
     public void Add(Item item) => db.Items.Add(item);
 }

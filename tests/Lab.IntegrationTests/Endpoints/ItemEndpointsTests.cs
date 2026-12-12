@@ -42,11 +42,38 @@ public sealed class ItemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     }
 
     [Fact]
-    public async Task Get_d_un_element_inconnu_renvoie_404()
+    public async Task Get_d_un_element_inconnu_renvoie_404_ProblemDetails()
     {
-        var response = await _client.GetAsync($"/items/{Guid.NewGuid()}", TestContext.Current.CancellationToken);
+        var ct = TestContext.Current.CancellationToken;
+        var id = Guid.NewGuid();
+
+        var response = await _client.GetAsync($"/items/{id}", ct);
 
         response.StatusCode.ShouldBe(HttpStatusCode.NotFound);
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
+        problem.ShouldNotBeNull();
+        problem.Status.ShouldBe(404);
+        problem.Detail.ShouldBe($"Item « {id} » est introuvable.");
+        problem.Extensions.ShouldContainKey("traceId");
+    }
+
+    [Fact]
+    public async Task Post_d_un_titre_deja_utilise_renvoie_409_ProblemDetails()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var title = $"Doublon {Guid.NewGuid()}";
+        (await _client.PostAsJsonAsync("/items", new CreateItemCommand(title), ct)).StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        var response = await _client.PostAsJsonAsync("/items", new CreateItemCommand(title), ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
+        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>(ct);
+        problem.ShouldNotBeNull();
+        problem.Status.ShouldBe(409);
+        problem.Detail.ShouldBe($"Un élément porte déjà le titre « {title} ».");
+        problem.Extensions.ShouldContainKey("traceId");
     }
 
     [Fact]
