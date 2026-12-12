@@ -1,51 +1,51 @@
-# Template packaging
+# Packaging du template
 
-**English** | [Français](fr/template-packaging.md)
+**Français** | [English](en/template-packaging.md)
 
-This repository is both a working solution and the source of the `Yatt.Templates` NuGet package. This page is for maintainers of the template; it does not apply to generated solutions.
+Ce dépôt est à la fois une solution fonctionnelle et la source du package NuGet `Yatt.Templates`. Cette page s'adresse aux mainteneurs du template ; elle ne concerne pas les solutions générées.
 
-## Files involved
+## Fichiers concernés
 
-| File | Role | Copied into generated solutions |
+| Fichier | Rôle | Copié dans les solutions générées |
 | --- | --- | --- |
-| [`.template.config/template.json`](../.template.config/template.json) | Template definition for `dotnet new` | No |
-| [`pack/Yatt.Templates.csproj`](../pack/Yatt.Templates.csproj) | Packaging project; produces `Yatt.Templates.<version>.nupkg` | No |
-| [`pack/README.md`](../pack/README.md) | README shown on nuget.org | No |
-| [`.github/workflows/template-package.yml`](../.github/workflows/template-package.yml) | Pack, smoke test and publish | No |
-| [`scripts/rename.sh`](../scripts/rename.sh) | Renaming for repositories created with **Use this template** | No |
-| `templates/` (optional) | Additional templates in the same package | No |
+| [`.template.config/template.json`](../.template.config/template.json) | Définition du template pour `dotnet new` | Non |
+| [`pack/Yatt.Templates.csproj`](../pack/Yatt.Templates.csproj) | Projet de packaging ; produit `Yatt.Templates.<version>.nupkg` | Non |
+| [`pack/README.md`](../pack/README.md) | README affiché sur nuget.org | Non |
+| [`.github/workflows/template-package.yml`](../.github/workflows/template-package.yml) | Packaging, test de fumée et publication | Non |
+| [`scripts/rename.sh`](../scripts/rename.sh) | Renommage des dépôts créés avec **Use this template** | Non |
+| `templates/` (facultatif) | Templates supplémentaires dans le même package | Non |
 
-## Template definition
+## Définition du template
 
-| Setting | Value |
+| Réglage | Valeur |
 | --- | --- |
 | `identity` | `Yatt.Templates.CleanArchitecture` |
 | `shortName` | `yatt-clean` |
-| Name symbol |  `solutionPrefix`, derived from `name`, replaces and renames `Lab.` |
-| `preferNameDirectory` | `true`; the output folder is named after the solution |
+| Symbole du nom | `solutionPrefix`, dérivé de `name`, remplace et renomme `Lab.` |
+| `preferNameDirectory` | `true` ; le dossier de sortie porte le nom de la solution |
 
-The `solutionPrefix` symbol applies two transforms to the name given with `-n`/`-o`: characters outside `[A-Za-z0-9_.]` become `_`, then a trailing `.` is appended. Replacing `Lab.` (with the dot) rather than `Lab` avoids altering unrelated words.
+Le symbole `solutionPrefix` applique deux transformations au nom donné avec `-n`/`-o` : les caractères hors de `[A-Za-z0-9_.]` deviennent `_`, puis un `.` est ajouté à la fin. Remplacer `Lab.` (avec le point) plutôt que `Lab` évite de modifier des mots sans rapport.
 
-Because of this replacement, code and tests must not hard-code the `Lab.` namespace where the generated value matters. Architecture tests compute namespaces from types (for example `typeof(DependencyInjection).Namespace`) for that reason.
+À cause de ce remplacement, le code et les tests ne doivent pas écrire en dur le namespace `Lab.` là où la valeur générée compte. C'est pour cela que les tests d'architecture calculent les namespaces à partir des types (par exemple `typeof(DependencyInjection).Namespace`).
 
-The `sources.exclude` list in `template.json` and the `Content Exclude` list in the packaging project must stay in sync. Both exclude build outputs, `.git`, `pack/`, `templates/`, `.template.config/`, `scripts/rename.sh` and `template-package.yml`.
+La liste `sources.exclude` de `template.json` et la liste `Content Exclude` du projet de packaging doivent rester alignées. Les deux excluent les sorties de build, `.git`, `pack/`, `templates/`, `.template.config/`, `scripts/rename.sh` et `template-package.yml`.
 
-## Package layout
+## Contenu du package
 
 ```
 Yatt.Templates.<version>.nupkg
 └── content/
-    ├── yatt-clean/              the repository root
-    └── <short-name>/            one folder per entry in templates/
+    ├── yatt-clean/              la racine du dépôt
+    └── <nom-court>/             un dossier par entrée de templates/
 ```
 
-To ship another template in the same package (for example `yatt-modulith`), add `templates/yatt-modulith/` with its own `.template.config/template.json` using a distinct `identity` and `shortName`. It is packed automatically.
+Pour livrer un autre template dans le même package (par exemple `yatt-modulith`), ajoutez `templates/yatt-modulith/` avec son propre `.template.config/template.json`, une `identity` et un `shortName` distincts. Il est emballé automatiquement.
 
-## Testing locally
+## Tester en local
 
 ```bash
 dotnet pack pack/Yatt.Templates.csproj -c Release -o artifacts
-dotnet new uninstall Yatt.Templates                  # if a version is already installed
+dotnet new uninstall Yatt.Templates                  # si une version est déjà installée
 dotnet new install artifacts/Yatt.Templates.1.0.0.nupkg
 
 dotnet new yatt-clean -o /tmp/Contoso.Orders
@@ -54,29 +54,29 @@ dotnet build Contoso.Orders.slnx
 dotnet test --solution Contoso.Orders.slnx
 ```
 
-Check that no `Lab.` identifier remains in the output (`grep -r "Lab\." .`) and that excluded files are absent.
+Vérifiez qu'il ne reste aucun identifiant `Lab.` dans le résultat (`grep -r "Lab\." .`) et que les fichiers exclus sont absents.
 
-## Continuous integration
+## Intégration continue
 
-The **Package NuGet** workflow runs on pushes to `main` and `develop`, on pull requests, and on `v*.*.*` tags:
+Le workflow **Package NuGet** tourne sur les push vers `main` et `develop`, sur les pull requests et sur les tags `v*.*.*` :
 
-1. Packs the template. On a tag, the package version is the tag without `v`; otherwise the `<Version>` from the project is used.
-2. Installs the package, generates `SmokeTest`, builds it in Release and runs its unit and architecture tests.
-3. Uploads the `.nupkg` as the `nupkg` artifact.
-4. On tags only, pushes the package to nuget.org with `--skip-duplicate`.
+1. Emballe le template. Sur un tag, la version du package est celle du tag sans le `v` ; sinon, c'est la `<Version>` du projet.
+2. Installe le package, génère `SmokeTest`, le compile en Release et lance ses tests unitaires et d'architecture.
+3. Publie le `.nupkg` dans l'artefact `nupkg`.
+4. Sur les tags uniquement, pousse le package sur nuget.org avec `--skip-duplicate`.
 
-## Releasing
+## Publier une version
 
-Prerequisite: a `NUGET_API_KEY` repository secret with push rights for `Yatt.Templates`.
+Prérequis : un secret de dépôt `NUGET_API_KEY` avec les droits de publication sur `Yatt.Templates`.
 
-1. Merge `develop` into `main` through a pull request.
-2. Tag the release on `main` with a SemVer version and push the tag:
+1. Mergez `develop` dans `main` via une pull request.
+2. Taguez la version sur `main` avec un numéro SemVer et poussez le tag :
 
    ```bash
    git tag v1.1.0
    git push origin v1.1.0
    ```
 
-3. Verify the workflow run and the new version on nuget.org. Users get it with `dotnet new update`.
+3. Vérifiez l'exécution du workflow et la nouvelle version sur nuget.org. Les utilisateurs la récupèrent avec `dotnet new update`.
 
-Use a major version for changes that alter the generated structure in a breaking way, a minor version for new capabilities, and a patch version for fixes and dependency updates.
+Utilisez une version majeure pour les changements qui cassent la structure générée, une version mineure pour les nouvelles capacités, et une version de correctif pour les corrections et mises à jour de dépendances.

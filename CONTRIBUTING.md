@@ -14,7 +14,7 @@ Thank you for considering a contribution. This document describes how changes ar
 3. Make the change with tests, and update the documentation in `docs/` when behavior or conventions change.
 4. Open a pull request against `develop`. Pull requests are squash-merged.
 
-`main` only receives release merges from `develop`; see [Template packaging › Releasing](docs/template-packaging.md#releasing).
+`main` only receives release merges from `develop`; see [Template packaging › Releasing](docs/en/template-packaging.md#releasing).
 
 ## Commit messages
 
@@ -30,13 +30,13 @@ dotnet build Lab.slnx -c Release
 dotnet test --solution Lab.slnx
 ```
 
-Changes to the template itself (`.template.config/`, `pack/`, file layout, project names) must also pass the local packaging check in [Template packaging › Testing locally](docs/template-packaging.md#testing-locally).
+Changes to the template itself (`.template.config/`, `pack/`, file layout, project names) must also pass the local packaging check in [Template packaging › Testing locally](docs/en/template-packaging.md#testing-locally).
 
 CI must be green on both workflows: **CI** and **Package NuGet**.
 
 ## Guidelines
 
-- Follow the [conventions](docs/conventions.md); the architecture tests enforce most of them.
+- Follow the [conventions](docs/en/conventions.md); the architecture tests enforce most of them.
 - Do not add a package without declaring its version in `Directory.Packages.props`.
 - Do not hard-code the `Lab.` prefix in code that must work after template renaming.
 - Record significant design decisions as an ADR in [`docs/adr`](docs/adr/README.md).

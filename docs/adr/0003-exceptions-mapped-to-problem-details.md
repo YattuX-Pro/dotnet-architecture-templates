@@ -22,5 +22,5 @@ Option 2. Every error is written as RFC 9457 `ProblemDetails` with `instance` an
 - Handlers and endpoints describe the success path only; error mapping lives in one place.
 - The contract is uniform and covered by integration tests that run without a database.
 - Exceptions have a runtime cost; this is acceptable because they occur only on failure paths, not in loops.
-- Failure modes are not visible in method signatures; they are documented on the handlers and in [Error handling](../error-handling.md).
+- Failure modes are not visible in method signatures; they are documented on the handlers and in [Error handling](../en/error-handling.md).
 - Adding a failure category means adding an exception, a handler registered before the catch-all, and a test.

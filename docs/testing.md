@@ -1,34 +1,34 @@
-# Testing
+# Tests
 
-**English** | [Français](fr/testing.md)
+**Français** | [English](en/testing.md)
 
-The solution has three test projects. All use xUnit v3 on Microsoft.Testing.Platform (configured in [`global.json`](../global.json)) and Shouldly for assertions.
+La solution contient trois projets de tests. Tous utilisent xUnit v3 sur Microsoft.Testing.Platform (configuré dans [`global.json`](../global.json)) et Shouldly pour les assertions.
 
 ```bash
-dotnet test --solution Lab.slnx                      # all suites
-dotnet test --project tests/Lab.UnitTests            # one suite
+dotnet test --solution Lab.slnx                      # toutes les suites
+dotnet test --project tests/Lab.UnitTests            # une seule suite
 dotnet test --solution Lab.slnx --coverage --coverage-output-format cobertura
 ```
 
-| Project | Scope | Dependencies | Docker |
+| Projet | Périmètre | Dépendances | Docker |
 | --- | --- | --- | --- |
-| `Lab.UnitTests` | Domain rules, handlers, validators, behaviors, sender, mapping conventions | Fakes only | No |
-| `Lab.ArchitectureTests` | Layer dependencies, folder and naming conventions, mediator and Unit of Work rules | Compiled assemblies (NetArchTest, reflection) | No |
-| `Lab.IntegrationTests` | Full HTTP pipeline, error contract, EF Core Unit of Work | `WebApplicationFactory`, Testcontainers PostgreSQL | Yes, except `ErrorResponseTests` |
+| `Lab.UnitTests` | Règles du domaine, handlers, validateurs, behaviors, sender, conventions de mapping | Faux uniquement | Non |
+| `Lab.ArchitectureTests` | Dépendances entre couches, conventions de dossiers et de noms, règles du médiateur et du Unit of Work | Assemblies compilées (NetArchTest, réflexion) | Non |
+| `Lab.IntegrationTests` | Pipeline HTTP complet, contrat d'erreur, Unit of Work EF Core | `WebApplicationFactory`, PostgreSQL via Testcontainers | Oui, sauf `ErrorResponseTests` |
 
-Test classes mirror the production folder structure (`Application/Features/Items/Commands/CreateItem/CreateItemCommandHandlerTests.cs`).
+Les classes de tests reprennent l'arborescence du code de production (`Application/Features/Items/Commands/CreateItem/CreateItemCommandHandlerTests.cs`).
 
-## Unit tests
+## Tests unitaires
 
-Handlers are constructed directly with fakes from [`tests/Lab.UnitTests/Fakes`](../tests/Lab.UnitTests/Fakes). No container, sender or database is involved.
+Les handlers sont construits directement avec les faux de [`tests/Lab.UnitTests/Fakes`](../tests/Lab.UnitTests/Fakes). Ni conteneur, ni sender, ni base de données.
 
-| Fake | Purpose |
+| Faux | Rôle |
 | --- | --- |
-| `FakeUnitOfWork` | In-memory repositories; `SaveCount` records how many times the handler committed |
-| `InMemoryItemRepository` | List-backed `IItemRepository`; `All` exposes stored items |
-| `FixedClock` | `TimeProvider` returning a fixed instant |
-| `FakeLogger`, `SharedFakeLogger`, `LogEntry` | Capture log entries and levels for behavior tests |
-| `RecordingBehavior` | Records pipeline execution order in `SenderTests` |
+| `FakeUnitOfWork` | Dépôts en mémoire ; `SaveCount` compte les enregistrements du handler |
+| `InMemoryItemRepository` | `IItemRepository` basé sur une liste ; `All` expose les éléments stockés |
+| `FixedClock` | `TimeProvider` qui renvoie un instant fixe |
+| `FakeLogger`, `SharedFakeLogger`, `LogEntry` | Capturent les entrées de log et leurs niveaux pour les tests de behaviors |
+| `RecordingBehavior` | Enregistre l'ordre d'exécution du pipeline dans `SenderTests` |
 
 ```csharp
 [Fact]
@@ -45,43 +45,43 @@ public async Task HandleAsync_enregistre_l_element_et_le_renvoie()
 }
 ```
 
-For each handler, cover the success path, every expected exception, and the number of saves (one on success, zero on failure).
+Pour chaque handler, couvrez le cas qui réussit, chaque exception attendue et le nombre d'enregistrements (un en cas de succès, zéro en cas d'échec).
 
-[`MappingConventionTests`](../tests/Lab.UnitTests/Application/Mappings/MappingConventionTests.cs) discovers every `…Response` under `Features/<Feature>` and compiles a Mapster mapping from the entities in `Domain/<Feature>/Entities` with `RequireDestinationMemberSource = true`. A response property with no matching entity property fails the test.
+[`MappingConventionTests`](../tests/Lab.UnitTests/Application/Mappings/MappingConventionTests.cs) trouve chaque `…Response` de `Features/<Feature>` et compile un mapping Mapster depuis les entités de `Domain/<Feature>/Entities` avec `RequireDestinationMemberSource = true`. Une propriété de réponse sans équivalent dans l'entité fait échouer le test.
 
-## Architecture tests
+## Tests d'architecture
 
-| Test class | Rules |
+| Classe de tests | Règles |
 | --- | --- |
-| [`LayerDependencyTests`](../tests/Lab.ArchitectureTests/Layers/LayerDependencyTests.cs) | Domain depends on nothing (including EF Core, ASP.NET Core, Mapster, FluentValidation); Application does not depend on Infrastructure, Api, EF Core or ASP.NET Core; Infrastructure does not depend on Api |
-| [`FolderConventionTests`](../tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) | Role suffix ↔ folder, interface locations, vertical-slice layout, handler and validator next to their message, behaviors in `Behaviors/` |
-| [`MessagingConventionTests`](../tests/Lab.ArchitectureTests/Conventions/MessagingConventionTests.cs) | Each message has exactly one handler; endpoints do not inject handlers |
-| [`UnitOfWorkConventionTests`](../tests/Lab.ArchitectureTests/Conventions/UnitOfWorkConventionTests.cs) | Repositories expose no `SaveChanges*`; every repository is a property of `IUnitOfWork`; feature types do not inject repositories |
+| [`LayerDependencyTests`](../tests/Lab.ArchitectureTests/Layers/LayerDependencyTests.cs) | Le Domain ne dépend de rien (ni EF Core, ni ASP.NET Core, ni Mapster, ni FluentValidation) ; l'Application ne dépend ni de l'Infrastructure, ni de l'Api, ni d'EF Core, ni d'ASP.NET Core ; l'Infrastructure ne dépend pas de l'Api |
+| [`FolderConventionTests`](../tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) | Suffixe de rôle ↔ dossier, emplacement des interfaces, organisation en vertical slices, handler et validateur à côté de leur message, behaviors dans `Behaviors/` |
+| [`MessagingConventionTests`](../tests/Lab.ArchitectureTests/Conventions/MessagingConventionTests.cs) | Chaque message a exactement un handler ; les endpoints n'injectent pas de handler |
+| [`UnitOfWorkConventionTests`](../tests/Lab.ArchitectureTests/Conventions/UnitOfWorkConventionTests.cs) | Les dépôts n'exposent pas de `SaveChanges*` ; chaque dépôt est une propriété de `IUnitOfWork` ; les types des features n'injectent pas de dépôt |
 
-Failure messages list the offending types and state the fix. When you add a new architectural role or rule, add it here so it stays enforced.
+Les messages d'échec listent les types fautifs et indiquent la correction. Quand vous ajoutez un nouveau rôle ou une nouvelle règle d'architecture, ajoutez-la ici pour qu'elle reste vérifiée.
 
-## Integration tests
+## Tests d'intégration
 
-### Against PostgreSQL
+### Contre PostgreSQL
 
-[`ApiFactory`](../tests/Lab.IntegrationTests/Fixtures/ApiFactory.cs) starts a `postgres:17-alpine` container with Testcontainers, points `ConnectionStrings:Database` at it, and hosts the API in memory with `WebApplicationFactory<Program>`. It is shared per test class through `IClassFixture<ApiFactory>`; the schema is created at startup because the factory runs in `Development`.
+[`ApiFactory`](../tests/Lab.IntegrationTests/Fixtures/ApiFactory.cs) démarre un conteneur `postgres:17-alpine` avec Testcontainers, y fait pointer `ConnectionStrings:Database` et héberge l'API en mémoire avec `WebApplicationFactory<Program>`. Il est partagé par classe de tests via `IClassFixture<ApiFactory>` ; le schéma est créé au démarrage car la factory tourne en `Development`.
 
-- [`ItemEndpointsTests`](../tests/Lab.IntegrationTests/Endpoints/ItemEndpointsTests.cs): 201/200 round trip, 400, 404, 409, `/health`.
-- [`UnitOfWorkTests`](../tests/Lab.IntegrationTests/Persistence/UnitOfWorkTests.cs): scoped instances, no write before save, single commit, transaction commit and rollback. Each test writes in one DI scope and reads back in another.
+- [`ItemEndpointsTests`](../tests/Lab.IntegrationTests/Endpoints/ItemEndpointsTests.cs) : aller-retour 201/200, 400, 404, 409, `/health`.
+- [`UnitOfWorkTests`](../tests/Lab.IntegrationTests/Persistence/UnitOfWorkTests.cs) : instances scoped, aucune écriture avant l'enregistrement, validation unique, commit et rollback des transactions. Chaque test écrit dans un scope d'injection et relit dans un autre.
 
-Requirements: a running Docker daemon reachable by the current user. On CI, `ubuntu-latest` runners provide it. Use unique values (titles, ids) per test since the container is shared within a class.
+Prérequis : un démon Docker accessible par l'utilisateur courant. En CI, les runners `ubuntu-latest` le fournissent. Utilisez des valeurs uniques (titres, identifiants) par test, car le conteneur est partagé au sein d'une classe.
 
-### Without a database
+### Sans base de données
 
-[`ErrorApiFactory`](../tests/Lab.IntegrationTests/Fixtures/ErrorApiFactory.cs) runs the API in `Production` with a dummy connection string and lets each test replace `ISender` with [`ThrowingSender`](../tests/Lab.IntegrationTests/Fakes/ThrowingSender.cs). [`ErrorResponseTests`](../tests/Lab.IntegrationTests/Errors/ErrorResponseTests.cs) uses it to verify the ProblemDetails contract for each exception type, including that a 500 leaks no message, type name or stack trace.
+[`ErrorApiFactory`](../tests/Lab.IntegrationTests/Fixtures/ErrorApiFactory.cs) lance l'API en `Production` avec une chaîne de connexion factice et permet à chaque test de remplacer `ISender` par [`ThrowingSender`](../tests/Lab.IntegrationTests/Fakes/ThrowingSender.cs). [`ErrorResponseTests`](../tests/Lab.IntegrationTests/Errors/ErrorResponseTests.cs) s'en sert pour vérifier le contrat ProblemDetails de chaque type d'exception, y compris qu'une 500 ne laisse fuiter ni message, ni nom de type, ni pile d'appel.
 
-## Naming
+## Nommage
 
-Test methods describe behavior in the form `Subject_expected_behavior` (for example `HandleAsync_leve_NotFoundException_si_l_element_n_existe_pas`). Pass `TestContext.Current.CancellationToken` to async calls so test cancellation propagates.
+Les méthodes de test décrivent un comportement sous la forme `Sujet_comportement_attendu` (par exemple `HandleAsync_leve_NotFoundException_si_l_element_n_existe_pas`). Passez `TestContext.Current.CancellationToken` aux appels asynchrones pour que l'annulation des tests se propage.
 
-## Coverage
+## Couverture
 
-CI runs the suites with `Microsoft.Testing.Extensions.CodeCoverage` and uploads Cobertura reports as the `coverage` artifact. Locally:
+La CI lance les suites avec `Microsoft.Testing.Extensions.CodeCoverage` et publie les rapports Cobertura dans l'artefact `coverage`. En local :
 
 ```bash
 dotnet test --solution Lab.slnx --coverage --coverage-output-format cobertura --results-directory TestResults
