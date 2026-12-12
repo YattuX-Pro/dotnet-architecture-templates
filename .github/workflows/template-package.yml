@@ -51,10 +51,16 @@ jobs:
           path: artifacts/*.nupkg
 
   publish:
-    # Publication uniquement sur un tag, avec le secret NUGET_API_KEY défini dans les réglages du dépôt.
+    # Publication uniquement sur un tag, via Trusted Publishing (OIDC) : aucune clé API stockée.
+    # GitHub fournit un jeton OIDC, NuGet/login l'échange contre une clé temporaire (1 h) auprès de nuget.org.
+    # Prérequis : une politique Trusted Publishing sur nuget.org pour ce dépôt et ce fichier de workflow,
+    # et le secret NUGET_USER (nom de profil nuget.org, pas l'adresse e-mail).
     if: startsWith(github.ref, 'refs/tags/v')
     needs: pack
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/download-artifact@v7
         with:
@@ -65,5 +71,11 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
+      - name: Connexion à nuget.org (OIDC)
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
       - name: Publier sur nuget.org
-        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
