@@ -1,0 +1,15 @@
+# Documentation
+
+[Français](../README.md) | **English**
+
+| Page | Content |
+| --- | --- |
+| [Getting started](getting-started.md) | Prerequisites, generating a solution, running locally, first steps |
+| [Architecture](architecture.md) | Slice anatomy, `Common/` and `Domain/`, request flow, enforced rules |
+| [Adding a feature](adding-a-feature.md) | New slice on an existing feature; new feature with its entity |
+| [Persistence](persistence.md) | `AppDbContext` in handlers, reads, writes, transactions, migrations |
+| [Error handling](error-handling.md) | Exception types, exception handlers, ProblemDetails contract |
+| [Testing](testing.md) | Unit, architecture and integration suites; Testcontainers; coverage |
+| [Configuration](configuration.md) | Settings, environments, ports, Docker, build settings, package management |
+| [Conventions](conventions.md) | Code organization, naming, C# style, branching, commits, versioning |
+| [Architecture decision records](../adr/README.md) | Documented design decisions |

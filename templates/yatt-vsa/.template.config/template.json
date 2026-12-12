@@ -1,0 +1,62 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Yatt",
+  "classifications": [
+    "Web",
+    "API",
+    "Vertical Slice Architecture",
+    "Solution"
+  ],
+  "identity": "Yatt.Templates.VerticalSlice",
+  "name": "Yatt Vertical Slice Architecture (.NET 10)",
+  "description": ".NET 10 Minimal API with Vertical Slice Architecture: one file per use case (endpoint, message, validator, handler), in-house mediator, EF Core + PostgreSQL used directly by handlers, ProblemDetails, unit/architecture/integration tests, Docker and GitHub Actions CI.",
+  "shortName": "yatt-vsa",
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "preferNameDirectory": true,
+  "symbols": {
+    "solutionPrefix": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "safePrefix",
+      "replaces": "Lab.",
+      "fileRename": "Lab.",
+      "description": "Replaces the \"Lab.\" prefix (projects, namespaces, solution) with the name given by -n or -o."
+    }
+  },
+  "forms": {
+    "safeName": {
+      "identifier": "replace",
+      "pattern": "[^A-Za-z0-9_.]",
+      "replacement": "_"
+    },
+    "addDot": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "$1."
+    },
+    "safePrefix": {
+      "identifier": "chain",
+      "steps": [
+        "safeName",
+        "addDot"
+      ]
+    }
+  },
+  "sources": [
+    {
+      "exclude": [
+        "**/[Bb]in/**",
+        "**/[Oo]bj/**",
+        ".template.config/**",
+        "**/TestResults/**",
+        "**/*.user",
+        "**/.DS_Store"
+      ]
+    }
+  ],
+  "postActions": [],
+  "groupIdentity": "Yatt.Templates.VerticalSlice"
+}

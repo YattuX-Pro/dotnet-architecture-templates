@@ -19,8 +19,9 @@ dotnet new list yatt
 | Template | Nom court | Pour quoi | Documentation |
 | --- | --- | --- | --- |
 | Clean Architecture | `yatt-clean` | API dont le domaine doit rester isolé de l'infrastructure, en quatre couches (Domain, Application, Infrastructure, Api) avec une règle de dépendance vérifiée par les tests | [templates/yatt-clean](templates/yatt-clean/README.md) |
+| Vertical Slice Architecture | `yatt-vsa` | API organisée par cas d'utilisation : chaque slice regroupe endpoint, message, validateur et handler dans un seul fichier, accède directement à EF Core et ne dépend d'aucune autre slice | [templates/yatt-vsa](templates/yatt-vsa/README.md) |
 
-D'autres styles d'architecture seront ajoutés au même package (Vertical Slice, monolithe modulaire).
+Le monolithe modulaire sera ajouté au même package.
 
 ## Ce que chaque template fournit
 
@@ -55,8 +56,9 @@ Le nom passé à `-n` (ou à `-o` si `-n` est absent) remplace le préfixe `Lab.
 
 ```
 ├── templates/
-│   └── yatt-clean/                 Template Clean Architecture : une solution complète, sa doc et sa CI
-│       └── .template.config/       Définition du template pour dotnet new
+│   ├── yatt-clean/                 Template Clean Architecture : une solution complète, sa doc et sa CI
+│   │   └── .template.config/       Définition du template pour dotnet new
+│   └── yatt-vsa/                   Template Vertical Slice Architecture
 ├── pack/
 │   ├── Yatt.Templates.csproj       Projet de packaging : emballe tous les dossiers de templates/
 │   └── README.md                   README affiché sur nuget.org
@@ -84,6 +86,7 @@ Un nouveau dossier dans `templates/` est pris en compte automatiquement par les 
 | [Packaging et publication](docs/template-packaging.md) | Structure du package, ajout d'un template, test local, CI, publication sur nuget.org |
 | [Architecture decision records](docs/adr/README.md) | Décisions qui concernent le package (en anglais) |
 | [Clean Architecture](templates/yatt-clean/docs/README.md) | Documentation de référence du template `yatt-clean` |
+| [Vertical Slice Architecture](templates/yatt-vsa/docs/README.md) | Documentation de référence du template `yatt-vsa` |
 
 ## Contribuer
 

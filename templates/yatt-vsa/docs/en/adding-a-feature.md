@@ -1,0 +1,92 @@
+# Adding a feature
+
+[Français](../adding-a-feature.md) | **English**
+
+A use case is a slice: one folder, one file. This page shows a command on an existing feature, then a new feature with its entity.
+
+## New slice: rename an item
+
+### 1. Create the slice file
+
+`src/Lab.Api/Features/Items/RenameItem/RenameItem.cs`:
+
+```csharp
+using FluentValidation;
+using Lab.Api.Common.Endpoints;
+using Lab.Api.Common.Exceptions;
+using Lab.Api.Common.Messaging;
+using Lab.Api.Common.Persistence;
+using Lab.Api.Domain.Items;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lab.Api.Features.Items.RenameItem;
+
+public sealed record RenameItemCommand(Guid Id, string Title) : IRequest<RenameItemResponse>;
+
+public sealed record RenameItemResponse(Guid Id, string Title);
+
+public sealed class RenameItemValidator : AbstractValidator<RenameItemCommand>
+{
+    public RenameItemValidator()
+    {
+        RuleFor(command => command.Title)
+            .NotEmpty().WithMessage("Le titre est obligatoire.")
+            .MaximumLength(Item.TitleMaxLength).WithMessage($"Le titre ne doit pas dépasser {Item.TitleMaxLength} caractères.");
+    }
+}
+
+public sealed class RenameItemHandler(AppDbContext db) : IRequestHandler<RenameItemCommand, RenameItemResponse>
+{
+    public async Task<RenameItemResponse> HandleAsync(RenameItemCommand request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var item = await db.Items.SingleOrDefaultAsync(item => item.Id == request.Id, cancellationToken)
+            ?? throw new NotFoundException(nameof(Item), request.Id);
+
+        item.Rename(request.Title);   // the business rule stays in the entity
+        await db.SaveChangesAsync(cancellationToken);
+        return new RenameItemResponse(item.Id, item.Title);
+    }
+}
+
+public sealed class RenameItemEndpoint : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPut("/items/{id:guid}/title", async (Guid id, RenameItemBody body, ISender sender, CancellationToken cancellationToken) =>
+                TypedResults.Ok(await sender.SendAsync(new RenameItemCommand(id, body.Title), cancellationToken)))
+            .WithName("RenameItem")
+            .WithTags("Items");
+}
+
+public sealed record RenameItemBody(string Title);
+```
+
+Nothing else to wire: the endpoint, handler and validator are discovered at startup, and the pipeline (logging, validation) applies.
+
+### 2. Test it
+
+| What | Where | Test type |
+| --- | --- | --- |
+| The validator | `tests/Lab.UnitTests/Features/Items/RenameItem/RenameItemValidatorTests.cs` | Unit |
+| A new entity rule | `tests/Lab.UnitTests/Domain/Items/ItemTests.cs` | Unit |
+| The handler and endpoint (200, 400, 404) | `tests/Lab.IntegrationTests/Features/Items/ItemEndpointsTests.cs` | Integration (PostgreSQL) |
+
+Also add a request to `src/Lab.Api/Lab.Api.http`.
+
+## New feature: projects
+
+1. **Entity**: `src/Lab.Api/Domain/Projects/Project.cs`. A private constructor for EF Core, a `Create` factory method, and state changed only through methods that check the rules and throw `DomainException`. Use `Item` as the model.
+2. **EF Core configuration**: `src/Lab.Api/Common/Persistence/Configurations/ProjectConfiguration.cs`, implementing `IEntityTypeConfiguration<Project>` (table, key, lengths, indexes). It is applied automatically.
+3. **DbSet**: add `public DbSet<Project> Projects => Set<Project>();` to `AppDbContext`.
+4. **Migration**: `dotnet ef migrations add AddProjects --project src/Lab.Api` (see [Persistence › Migrations](persistence.md#migrations)).
+5. **Slices**: `Features/Projects/CreateProject/CreateProject.cs`, `Features/Projects/GetProject/GetProject.cs`, following the model above.
+
+## Rules
+
+The architecture tests enforce them:
+
+- One folder per slice, `Features/<Feature>/<UseCase>/`, and a message named `<UseCase>Command` or `<UseCase>Query`.
+- Exactly one handler per message and one endpoint per slice (`<UseCase>Endpoint`), inside the slice.
+- No reference to another slice. Shared code moves to `Domain/` or `Common/` (see [Architecture › Sharing code between slices](architecture.md#sharing-code-between-slices)).
+- Endpoints go through `ISender`.
