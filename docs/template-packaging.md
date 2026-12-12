@@ -82,7 +82,7 @@ La publication utilise le [Trusted Publishing](https://learn.microsoft.com/nuget
 
 Prérequis (à faire une fois) :
 
-- Sur nuget.org, menu de votre profil, **Trusted Publishing**, ajoutez une politique : propriétaire du dépôt `YattuX-Pro`, dépôt `dotnet-clean-architecture-template`, fichier de workflow `template-package.yml`, environnement vide. Si le dépôt est renommé, mettez la politique à jour.
+- Sur nuget.org, menu de votre profil, **Trusted Publishing**, ajoutez une politique : propriétaire du dépôt `YattuX-Pro`, dépôt `dotnet-architecture-templates`, fichier de workflow `template-package.yml`, environnement vide.
 - Dans GitHub, **Settings > Secrets and variables > Actions**, créez le secret `NUGET_USER` avec votre nom de profil nuget.org (pas votre adresse e-mail).
 
 1. Mergez `develop` dans `main` via une pull request.

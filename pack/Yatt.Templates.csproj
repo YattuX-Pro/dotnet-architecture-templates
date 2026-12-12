@@ -13,8 +13,8 @@
     <Description>dotnet new templates for production-ready .NET 10 services, one per architecture style. Each template ships a complete solution with tests, Docker and GitHub Actions CI. Usage: dotnet new install Yatt.Templates, then dotnet new yatt-clean -o MyService.</Description>
     <PackageTags>dotnet-new;templates;architecture;clean-architecture;aspnetcore;minimal-api;efcore;postgresql</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/YattuX-Pro/dotnet-clean-architecture-template</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/YattuX-Pro/dotnet-clean-architecture-template</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/YattuX-Pro/dotnet-architecture-templates</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/YattuX-Pro/dotnet-architecture-templates</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
 

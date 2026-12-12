@@ -82,7 +82,7 @@ Publishing uses nuget.org [Trusted Publishing](https://learn.microsoft.com/nuget
 
 One-time setup:
 
-- On nuget.org, profile menu, **Trusted Publishing**, add a policy: repository owner `YattuX-Pro`, repository `dotnet-clean-architecture-template`, workflow file `template-package.yml`, environment empty. If the repository is renamed, update the policy.
+- On nuget.org, profile menu, **Trusted Publishing**, add a policy: repository owner `YattuX-Pro`, repository `dotnet-architecture-templates`, workflow file `template-package.yml`, environment empty.
 - In GitHub, **Settings > Secrets and variables > Actions**, create the `NUGET_USER` secret with your nuget.org profile name (not your email address).
 
 1. Merge `develop` into `main` through a pull request.
