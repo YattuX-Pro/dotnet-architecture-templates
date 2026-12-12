@@ -1,17 +1,17 @@
 # Architecture
 
-**English** | [Français](fr/architecture.md)
+**Français** | [English](en/architecture.md)
 
-The solution follows Clean Architecture: business rules sit at the center and every dependency points inward. Use cases are organized as vertical slices inside the Application layer.
+La solution suit la Clean Architecture : les règles métier sont au centre et toutes les dépendances pointent vers l'intérieur. Dans la couche Application, les cas d'utilisation sont organisés en vertical slices.
 
-## Layers
+## Couches
 
-| Project | Responsibility | Depends on | Packages |
+| Projet | Responsabilité | Dépend de | Packages |
 | --- | --- | --- | --- |
-| `Lab.Domain` | Entities and their invariants, persistence ports (`IUnitOfWork`, `I<Entity>Repository`), domain exceptions | Nothing | None |
-| `Lab.Application` | Use cases (commands and queries), mediator, pipeline behaviors, validators, response DTOs | Domain | FluentValidation, Mapster, `Microsoft.Extensions.*.Abstractions` |
-| `Lab.Infrastructure` | EF Core `DbContext`, entity configurations, repository and Unit of Work implementations, health check | Application, Domain | EF Core, Npgsql |
-| `Lab.Api` | Composition root, Minimal API endpoints, exception handlers, OpenAPI, container image | Application, Infrastructure | `Microsoft.AspNetCore.OpenApi`, EF Core Design |
+| `Lab.Domain` | Entités et leurs invariants, ports de persistance (`IUnitOfWork`, `I<Entité>Repository`), exceptions du domaine | Rien | Aucun |
+| `Lab.Application` | Cas d'utilisation (commandes et requêtes), médiateur, pipeline behaviors, validateurs, DTO de réponse | Domain | FluentValidation, Mapster, `Microsoft.Extensions.*.Abstractions` |
+| `Lab.Infrastructure` | `DbContext` EF Core, configurations des entités, implémentations des dépôts et du Unit of Work, health check | Application, Domain | EF Core, Npgsql |
+| `Lab.Api` | Composition root, endpoints Minimal API, gestionnaires d'exceptions, OpenAPI, image conteneur | Application, Infrastructure | `Microsoft.AspNetCore.OpenApi`, EF Core Design |
 
 ```mermaid
 flowchart LR
@@ -19,42 +19,42 @@ flowchart LR
     Api --> Infrastructure
     Infrastructure["Lab.Infrastructure"] --> Application
     Application["Lab.Application"] --> Domain
-    Infrastructure -.->|"implements IUnitOfWork, IItemRepository"| Domain
+    Infrastructure -.->|"implémente IUnitOfWork, IItemRepository"| Domain
     Domain["Lab.Domain"]
 ```
 
-### Dependency rules
+### Règles de dépendance
 
-These rules are enforced by [`LayerDependencyTests`](../tests/Lab.ArchitectureTests/Layers/LayerDependencyTests.cs) and fail the build when broken:
+Ces règles sont vérifiées par [`LayerDependencyTests`](../tests/Lab.ArchitectureTests/Layers/LayerDependencyTests.cs) et font échouer le build si elles ne sont pas respectées :
 
-- **Domain** references no other layer and no framework: not EF Core, ASP.NET Core, Mapster or FluentValidation.
-- **Application** references neither Infrastructure nor Api, and neither EF Core nor ASP.NET Core.
-- **Infrastructure** does not reference Api.
+- **Domain** ne référence aucune autre couche ni aucun framework : ni EF Core, ni ASP.NET Core, ni Mapster, ni FluentValidation.
+- **Application** ne référence ni Infrastructure, ni Api, ni EF Core, ni ASP.NET Core.
+- **Infrastructure** ne référence pas Api.
 
-Ports are declared in the Domain and implemented in Infrastructure (dependency inversion). The Application layer never sees EF Core types.
+Les ports sont déclarés dans le Domain et implémentés dans l'Infrastructure (inversion de dépendance). La couche Application ne voit jamais de types EF Core.
 
-## Component view
+## Vue des composants
 
 ```mermaid
 flowchart TB
-    client(["HTTP client"])
+    client(["Client HTTP"])
 
     subgraph api["Lab.Api"]
         endpoints["ItemEndpoints<br/>POST /items, GET /items/{id}"]
-        errors["Exception handlers<br/>exception → ProblemDetails"]
+        errors["Gestionnaires d'exceptions<br/>exception → ProblemDetails"]
     end
 
     subgraph application["Lab.Application"]
         sender["Sender (ISender)"]
         logging["LoggingBehavior"]
         validation["ValidationBehavior"]
-        handlers["Feature handlers<br/>CreateItem, GetItem"]
+        handlers["Handlers des features<br/>CreateItem, GetItem"]
         sender --> logging --> validation --> handlers
     end
 
     subgraph domain["Lab.Domain"]
         exceptions["DomainException, NotFoundException,<br/>ConflictException"]
-        item["Item<br/>entity and invariants"]
+        item["Item<br/>entité et invariants"]
         ports["IUnitOfWork, IItemRepository"]
     end
 
@@ -65,20 +65,20 @@ flowchart TB
 
     database[("PostgreSQL")]
 
-    client -->|"JSON request"| endpoints
+    client -->|"requête JSON"| endpoints
     endpoints -->|"SendAsync(message)"| sender
-    handlers -.->|"throws"| exceptions
+    handlers -.->|"lève"| exceptions
     handlers --> item
     handlers --> ports
-    uow -.->|"implements"| ports
+    uow -.->|"implémente"| ports
     uow --> dbcontext --> database
-    exceptions -.->|"propagates to"| errors
+    exceptions -.->|"remonte jusqu'à"| errors
     errors -->|"400 / 404 / 409 / 500"| client
 ```
 
-## Request flow
+## Parcours d'une requête
 
-### Command: `POST /items`
+### Commande : `POST /items`
 
 ```mermaid
 sequenceDiagram
@@ -90,39 +90,39 @@ sequenceDiagram
     participant H as CreateItemCommandHandler
     participant U as UnitOfWork
     participant P as PostgreSQL
-    participant X as Exception handlers
+    participant X as Gestionnaires d'exceptions
 
     C->>E: POST /items { "title": "..." }
     E->>L: sender.SendAsync(CreateItemCommand)
     L->>V: next()
     V->>V: CreateItemCommandValidator
-    alt invalid shape
+    alt forme invalide
         V--)L: ValidationException
-        L--)X: logged as warning, rethrown
-        X-->>C: 400 ValidationProblemDetails (errors per field)
-    else valid
+        L--)X: journalisée en avertissement, relancée
+        X-->>C: 400 ValidationProblemDetails (erreurs par champ)
+    else valide
         V->>H: next()
-        H->>H: Item.Create(title, now) enforces invariants
+        H->>H: Item.Create(title, now) applique les invariants
         H->>U: Items.ExistsWithTitleAsync(title)
         U->>P: SELECT
-        alt title already used
+        alt titre déjà utilisé
             H--)L: ConflictException
-            L--)X: logged as warning, rethrown
+            L--)X: journalisée en avertissement, relancée
             X-->>C: 409 ProblemDetails
-        else title available
+        else titre libre
             H->>U: Items.Add(item), SaveChangesAsync()
-            U->>P: INSERT (single transaction)
+            U->>P: INSERT (une seule transaction)
             H-->>L: CreateItemResponse
             L-->>E: CreateItemResponse
             E-->>C: 201 Created, Location: /items/{id}
         end
     end
-    Note over X: Any other exception is a fault:<br/>500 ProblemDetails with traceId, no technical details.
+    Note over X: Toute autre exception est une panne :<br/>500 ProblemDetails avec traceId, sans détail technique.
 ```
 
-### Query: `GET /items/{id}`
+### Requête : `GET /items/{id}`
 
-`GetItemQuery` has no validator, so `ValidationBehavior` passes straight through, and nothing is saved.
+`GetItemQuery` n'a pas de validateur : `ValidationBehavior` laisse passer directement, et rien n'est enregistré.
 
 ```mermaid
 sequenceDiagram
@@ -134,44 +134,44 @@ sequenceDiagram
     participant H as GetItemQueryHandler
     participant U as UnitOfWork
     participant P as PostgreSQL
-    participant X as Exception handlers
+    participant X as Gestionnaires d'exceptions
 
     C->>E: GET /items/{id}
     E->>L: sender.SendAsync(GetItemQuery)
     L->>V: next()
-    V->>H: next() (no validator)
+    V->>H: next() (aucun validateur)
     H->>U: Items.GetByIdAsync(id)
-    U->>P: SELECT (no tracking)
-    alt not found
+    U->>P: SELECT (sans tracking)
+    alt introuvable
         H--)L: NotFoundException
-        L--)X: logged as warning, rethrown
+        L--)X: journalisée en avertissement, relancée
         X-->>C: 404 ProblemDetails
-    else found
+    else trouvé
         H-->>L: GetItemResponse
         L-->>E: GetItemResponse
         E-->>C: 200 OK
     end
 ```
 
-## Folder conventions
+## Conventions de dossiers
 
-Two rules apply everywhere:
+Deux règles s'appliquent partout :
 
-1. **One type per file**, and the namespace matches the folder.
-2. **A folder contains types of a single role.** The folder name states the role.
+1. **Un type par fichier**, et le namespace correspond au dossier.
+2. **Un dossier ne contient que des types d'un même rôle.** Le nom du dossier indique ce rôle.
 
-The Application layer is organized **by feature, then by use case**. Everything needed to understand or change a use case is in one folder.
+La couche Application est organisée **par feature, puis par cas d'utilisation**. Tout ce qu'il faut pour comprendre ou modifier un cas d'utilisation se trouve dans un seul dossier.
 
 ```
 src/Lab.Domain/
-├── Abstractions/            IUnitOfWork                          ports shared by all features
+├── Abstractions/            IUnitOfWork                          ports communs à toutes les features
 ├── Exceptions/              DomainException, NotFoundException, ConflictException
 └── Items/
     ├── Entities/            Item
     └── Repositories/        IItemRepository
 
 src/Lab.Application/
-├── DependencyInjection.cs                                        AddApplication(); the only root file
+├── DependencyInjection.cs                                        AddApplication() ; seul fichier à la racine
 ├── Messaging/
 │   ├── Interfaces/          IRequest, IRequestHandler, IPipelineBehavior, ISender
 │   └── Senders/             Sender
@@ -199,30 +199,30 @@ src/Lab.Api/
 └── ExceptionHandlers/       Validation, Domain, NotFound, Conflict, Unhandled
 ```
 
-### Enforced conventions
+### Conventions vérifiées
 
-[`FolderConventionTests`](../tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) checks the following:
+[`FolderConventionTests`](../tests/Lab.ArchitectureTests/Conventions/FolderConventionTests.cs) vérifie les points suivants :
 
-| Rule | Example |
+| Règle | Exemple |
 | --- | --- |
-| Types ending in a role suffix live in that role's folder | `*Repository` in `Repositories/`, `*DbContext` in `Contexts/`, `*ExceptionHandler` in `ExceptionHandlers/`, `*UnitOfWork` in `UnitsOfWork/` |
-| Application interfaces live in an `Interfaces/` folder | `ISender` in `Messaging/Interfaces/` |
-| Domain interfaces live in `<Feature>/Repositories/` or `Abstractions/` | `IItemRepository`, `IUnitOfWork` |
-| Commands live in `Features/<Feature>/Commands/<UseCase>/`, queries in `Features/<Feature>/Queries/<UseCase>/` | `CreateItemCommand` in `Commands/CreateItem/` |
-| The use-case folder is named after the message | `GetItemQuery` must be in `Queries/GetItem/` |
-| Handlers, validators, requests and responses sit next to their message | `CreateItemCommandHandler` in `Commands/CreateItem/` |
-| Pipeline behaviors live in `Behaviors/` | `LoggingBehavior<,>` |
+| Un type qui porte un suffixe de rôle vit dans le dossier de ce rôle | `*Repository` dans `Repositories/`, `*DbContext` dans `Contexts/`, `*ExceptionHandler` dans `ExceptionHandlers/`, `*UnitOfWork` dans `UnitsOfWork/` |
+| Les interfaces de l'Application vivent dans un dossier `Interfaces/` | `ISender` dans `Messaging/Interfaces/` |
+| Les interfaces du Domain vivent dans `<Feature>/Repositories/` ou `Abstractions/` | `IItemRepository`, `IUnitOfWork` |
+| Les commandes vivent dans `Features/<Feature>/Commands/<Cas>/`, les requêtes dans `Features/<Feature>/Queries/<Cas>/` | `CreateItemCommand` dans `Commands/CreateItem/` |
+| Le dossier du cas d'utilisation porte le nom du message | `GetItemQuery` doit être dans `Queries/GetItem/` |
+| Handlers, validateurs, requêtes HTTP et réponses sont à côté de leur message | `CreateItemCommandHandler` dans `Commands/CreateItem/` |
+| Les pipeline behaviors vivent dans `Behaviors/` | `LoggingBehavior<,>` |
 
-When you introduce a new role (for example `Specifications/`), create its folder and add a rule to this test class.
+Pour un nouveau rôle (par exemple `Specifications/`), créez son dossier et ajoutez une règle dans cette classe de tests.
 
-Other architectural rules are covered by [`MessagingConventionTests`](../tests/Lab.ArchitectureTests/Conventions/MessagingConventionTests.cs) and [`UnitOfWorkConventionTests`](../tests/Lab.ArchitectureTests/Conventions/UnitOfWorkConventionTests.cs). See [Testing](testing.md#architecture-tests).
+Les autres règles d'architecture sont couvertes par [`MessagingConventionTests`](../tests/Lab.ArchitectureTests/Conventions/MessagingConventionTests.cs) et [`UnitOfWorkConventionTests`](../tests/Lab.ArchitectureTests/Conventions/UnitOfWorkConventionTests.cs). Voir [Tests](testing.md#tests-darchitecture).
 
-## Design notes
+## Notes de conception
 
-- **Entities protect their invariants.** State changes only through methods that validate input (`Item.Create`, `Item.Rename`) and throw `DomainException` on violation. EF Core uses a private parameterless constructor.
-- **Identifiers are generated in the domain** with `Guid.CreateVersion7`, so they are known before saving and sort by creation time. The EF configuration sets `ValueGeneratedNever()`.
-- **Time is injected** through `TimeProvider`, registered as `TimeProvider.System` and replaced by a fixed clock in tests.
-- **Domain entities never leave the Application layer.** Each use case returns its own response record, even when two responses have the same shape, so slices evolve independently.
-- **Endpoints describe the success path only.** Failures are exceptions handled centrally; see [Error handling](error-handling.md).
+- **Les entités protègent leurs invariants.** L'état ne change que par des méthodes qui valident les entrées (`Item.Create`, `Item.Rename`) et lèvent `DomainException` en cas de violation. EF Core utilise un constructeur privé sans paramètre.
+- **Les identifiants sont générés dans le domaine** avec `Guid.CreateVersion7` : ils sont connus avant l'enregistrement et triés par date de création. La configuration EF déclare `ValueGeneratedNever()`.
+- **Le temps est injecté** via `TimeProvider`, enregistré comme `TimeProvider.System` et remplacé par une horloge fixe dans les tests.
+- **Les entités du domaine ne sortent jamais de la couche Application.** Chaque cas d'utilisation renvoie son propre record de réponse, même quand deux réponses ont la même forme, pour que les slices évoluent indépendamment.
+- **Les endpoints ne décrivent que le cas qui réussit.** Les échecs sont des exceptions traitées de façon centralisée ; voir [Gestion des erreurs](error-handling.md).
 
-Design decisions and their trade-offs are recorded in [`docs/adr`](adr/README.md).
+Les décisions de conception et leurs compromis sont documentés dans [`docs/adr`](adr/README.md).

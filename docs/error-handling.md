@@ -1,66 +1,66 @@
-# Error handling
+# Gestion des erreurs
 
-**English** | [Français](fr/error-handling.md)
+**Français** | [English](en/error-handling.md)
 
-Every error response uses a single format: `ProblemDetails` as defined by [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), served as `application/problem+json`. Expected failures are expressed as typed exceptions raised in the Domain or Application layer and translated to HTTP by dedicated handlers in the Api layer ([ADR-0003](adr/0003-exceptions-mapped-to-problem-details.md)).
+Toutes les réponses d'erreur utilisent un format unique : `ProblemDetails` tel que défini par la [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), servi en `application/problem+json`. Les échecs attendus sont exprimés par des exceptions typées levées dans le Domain ou l'Application, puis traduites en HTTP par des gestionnaires dédiés dans la couche Api ([ADR-0003](adr/0003-exceptions-mapped-to-problem-details.md)).
 
-## Exception types
+## Types d'exceptions
 
-Domain exceptions live in [`Lab.Domain/Exceptions`](../src/Lab.Domain/Exceptions). Validation exceptions come from FluentValidation.
+Les exceptions du domaine se trouvent dans [`Lab.Domain/Exceptions`](../src/Lab.Domain/Exceptions). Les exceptions de validation viennent de FluentValidation.
 
-| Exception | Raised by | Meaning | Status |
+| Exception | Levée par | Signification | Statut |
 | --- | --- | --- | --- |
-| `FluentValidation.ValidationException` | `ValidationBehavior` | The message has an invalid shape; carries every failure | 400 (`ValidationProblemDetails`) |
-| `DomainException` | Entities | A business invariant is violated | 400 |
-| `NotFoundException(resourceName, key)` | Handlers | The requested resource does not exist | 404 |
-| `ConflictException` | Handlers | The request conflicts with current state (for example a duplicate title) | 409 |
-| Any other exception | Anywhere | An unexpected fault | 500 |
+| `FluentValidation.ValidationException` | `ValidationBehavior` | Le message a une forme invalide ; contient toutes les erreurs | 400 (`ValidationProblemDetails`) |
+| `DomainException` | Entités | Un invariant métier n'est pas respecté | 400 |
+| `NotFoundException(resourceName, key)` | Handlers | La ressource demandée n'existe pas | 404 |
+| `ConflictException` | Handlers | La demande entre en conflit avec l'état actuel (par exemple un titre en double) | 409 |
+| Toute autre exception | N'importe où | Une panne inattendue | 500 |
 
-Guidelines:
+Règles :
 
-- Throw from the layer that detects the problem: invariants in entities, existence and uniqueness checks in handlers.
-- Endpoints never check for `null` or build error responses; they describe the success path only.
-- Exception messages for 400, 404 and 409 are returned to the client as `detail`. Write them for API consumers and do not include sensitive data.
+- Levez l'exception dans la couche qui détecte le problème : invariants dans les entités, existence et unicité dans les handlers.
+- Les endpoints ne testent jamais `null` et ne construisent jamais de réponse d'erreur ; ils ne décrivent que le cas qui réussit.
+- Les messages des exceptions 400, 404 et 409 sont renvoyés au client dans `detail`. Rédigez-les pour les consommateurs de l'API et n'y mettez aucune donnée sensible.
 
-## Exception handlers
+## Gestionnaires d'exceptions
 
-The Api layer registers one [`IExceptionHandler`](https://learn.microsoft.com/aspnet/core/fundamentals/error-handling#iexceptionhandler) per exception type in [`Program.cs`](../src/Lab.Api/Program.cs). ASP.NET Core tries them **in registration order**; the first that returns `true` writes the response.
+La couche Api enregistre un [`IExceptionHandler`](https://learn.microsoft.com/aspnet/core/fundamentals/error-handling#iexceptionhandler) par type d'exception dans [`Program.cs`](../src/Lab.Api/Program.cs). ASP.NET Core les essaie **dans l'ordre d'enregistrement** ; le premier qui renvoie `true` écrit la réponse.
 
 ```mermaid
 flowchart LR
-    ex(["Exception"]) --> v{"ValidationException?"}
-    v -->|yes| r400v["400 ValidationProblemDetails"]
-    v -->|no| d{"DomainException?"}
-    d -->|yes| r400d["400 ProblemDetails"]
-    d -->|no| n{"NotFoundException?"}
-    n -->|yes| r404["404 ProblemDetails"]
-    n -->|no| c{"ConflictException?"}
-    c -->|yes| r409["409 ProblemDetails"]
-    c -->|no| r500["500 ProblemDetails<br/>generic message only"]
+    ex(["Exception"]) --> v{"ValidationException ?"}
+    v -->|oui| r400v["400 ValidationProblemDetails"]
+    v -->|non| d{"DomainException ?"}
+    d -->|oui| r400d["400 ProblemDetails"]
+    d -->|non| n{"NotFoundException ?"}
+    n -->|oui| r404["404 ProblemDetails"]
+    n -->|non| c{"ConflictException ?"}
+    c -->|oui| r409["409 ProblemDetails"]
+    c -->|non| r500["500 ProblemDetails<br/>message générique uniquement"]
 ```
 
-| Handler | Handles |
+| Gestionnaire | Traite |
 | --- | --- |
-| [`ValidationExceptionHandler`](../src/Lab.Api/ExceptionHandlers/ValidationExceptionHandler.cs) | `ValidationException`, grouped into `errors` by property name |
+| [`ValidationExceptionHandler`](../src/Lab.Api/ExceptionHandlers/ValidationExceptionHandler.cs) | `ValidationException`, regroupée dans `errors` par nom de propriété |
 | [`DomainExceptionHandler`](../src/Lab.Api/ExceptionHandlers/DomainExceptionHandler.cs) | `DomainException` |
 | [`NotFoundExceptionHandler`](../src/Lab.Api/ExceptionHandlers/NotFoundExceptionHandler.cs) | `NotFoundException` |
 | [`ConflictExceptionHandler`](../src/Lab.Api/ExceptionHandlers/ConflictExceptionHandler.cs) | `ConflictException` |
-| [`UnhandledExceptionHandler`](../src/Lab.Api/ExceptionHandlers/UnhandledExceptionHandler.cs) | Everything else; must stay last |
+| [`UnhandledExceptionHandler`](../src/Lab.Api/ExceptionHandlers/UnhandledExceptionHandler.cs) | Tout le reste ; doit rester en dernier |
 
-`UnhandledExceptionHandler` logs the exception at Error level with method, path and trace id, and returns a generic message. It deliberately does not pass the exception to the ProblemDetails service, so no message or stack trace can reach the client, whatever the environment.
+`UnhandledExceptionHandler` journalise l'exception au niveau Error avec la méthode, le chemin et le trace id, et renvoie un message générique. Il ne transmet volontairement pas l'exception au service ProblemDetails : aucun message ni aucune pile d'appel ne peut atteindre le client, quel que soit l'environnement.
 
-`UseStatusCodePages()` also turns empty error responses produced by the framework (for example an unknown route) into `ProblemDetails`.
+`UseStatusCodePages()` transforme aussi en `ProblemDetails` les réponses d'erreur vides produites par le framework (par exemple une route inconnue).
 
-## Response contract
+## Contrat de réponse
 
-`AddProblemDetails` customizes every problem response with two extra members:
+`AddProblemDetails` ajoute deux membres à chaque réponse d'erreur :
 
-| Member | Value | Purpose |
+| Membre | Valeur | Rôle |
 | --- | --- | --- |
-| `instance` | `"<METHOD> <path>"`, for example `"GET /items/0190…"` | Identifies the failing request |
-| `traceId` | `Activity.Current.Id`, or `HttpContext.TraceIdentifier` | Correlates the response with server logs and traces |
+| `instance` | `"<MÉTHODE> <chemin>"`, par exemple `"GET /items/0190…"` | Identifie la requête en échec |
+| `traceId` | `Activity.Current.Id`, ou `HttpContext.TraceIdentifier` | Relie la réponse aux logs et traces du serveur |
 
-Validation failure:
+Erreur de validation :
 
 ```json
 {
@@ -75,7 +75,7 @@ Validation failure:
 }
 ```
 
-Unexpected fault:
+Panne inattendue :
 
 ```json
 {
@@ -88,22 +88,20 @@ Unexpected fault:
 }
 ```
 
-Titles and messages in the sample are in French. Change them in the handlers and validators to match your product.
+## Journalisation
 
-## Logging
+Les exceptions levées dans un cas d'utilisation sont journalisées une fois par `LoggingBehavior` avant d'atteindre la couche Api : erreurs client (400, 404, 409) en Warning, pannes en Error. Les pannes levées hors du pipeline sont journalisées par `UnhandledExceptionHandler`. Voir [Médiateur et pipeline](mediator-and-pipeline.md#loggingbehavior).
 
-Exceptions raised inside a use case are logged once by `LoggingBehavior` before they reach the Api layer: client errors (400, 404, 409) at Warning, faults at Error. Faults raised outside the pipeline are logged by `UnhandledExceptionHandler`. See [Mediator and pipeline](mediator-and-pipeline.md#loggingbehavior).
+## Ajouter un type d'erreur
 
-## Adding an error type
+Exemple : une `ForbiddenException` traduite en 403.
 
-Example: a `ForbiddenException` mapped to 403.
+1. Créez `ForbiddenException` dans `Lab.Domain/Exceptions/` (le suffixe `*Exception` doit vivre dans `Exceptions/`).
+2. Créez `ForbiddenExceptionHandler` dans `Lab.Api/ExceptionHandlers/` sur le modèle de `NotFoundExceptionHandler` : renvoyez `false` pour les autres exceptions, fixez le code de statut et écrivez un `ProblemDetails` via `IProblemDetailsService`.
+3. Enregistrez-le dans `Program.cs` **avant** `UnhandledExceptionHandler`.
+4. Choisissez son niveau de log dans `LoggingBehavior` ; une erreur client doit être en Warning, pas en Error.
+5. Ajoutez un cas dans [`ErrorResponseTests`](../tests/Lab.IntegrationTests/Errors/ErrorResponseTests.cs).
 
-1. Create `ForbiddenException` in `Lab.Domain/Exceptions/` (the `*Exception` suffix must live in `Exceptions/`).
-2. Create `ForbiddenExceptionHandler` in `Lab.Api/ExceptionHandlers/`, modeled on `NotFoundExceptionHandler`: return `false` for other exceptions, set the status code and write a `ProblemDetails` through `IProblemDetailsService`.
-3. Register it in `Program.cs` **before** `UnhandledExceptionHandler`.
-4. Decide its log level in `LoggingBehavior`; client errors should be Warning, not Error.
-5. Add a case to [`ErrorResponseTests`](../tests/Lab.IntegrationTests/Errors/ErrorResponseTests.cs).
+## Tests
 
-## Testing
-
-[`ErrorResponseTests`](../tests/Lab.IntegrationTests/Errors/ErrorResponseTests.cs) uses [`ErrorApiFactory`](../tests/Lab.IntegrationTests/Fixtures/ErrorApiFactory.cs), which runs the API in the `Production` environment and replaces `ISender` with a sender that throws the exception chosen by each test. It verifies the status code, content type, `instance`, `traceId` and the absence of technical details on 500, without Docker or a database.
+[`ErrorResponseTests`](../tests/Lab.IntegrationTests/Errors/ErrorResponseTests.cs) utilise [`ErrorApiFactory`](../tests/Lab.IntegrationTests/Fixtures/ErrorApiFactory.cs), qui lance l'API dans l'environnement `Production` et remplace `ISender` par un sender qui lève l'exception choisie par chaque test. Il vérifie le code de statut, le type de contenu, `instance`, `traceId` et l'absence de détail technique sur les 500, sans Docker ni base de données.

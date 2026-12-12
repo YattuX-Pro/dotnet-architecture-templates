@@ -1,55 +1,55 @@
 # Conventions
 
-**English** | [Français](fr/conventions.md)
+**Français** | [English](en/conventions.md)
 
-## Code layout
+## Organisation du code
 
-- One type per file; the file is named after the type.
-- File-scoped namespaces; the namespace matches the folder path.
-- A folder contains types of a single role, named after that role (`Entities`, `Repositories`, `Behaviors`, `ExceptionHandlers`, …).
-- Application use cases are vertical slices: `Features/<Feature>/Commands/<UseCase>/` and `Features/<Feature>/Queries/<UseCase>/`.
-- Each layer exposes one `DependencyInjection` class with an `Add<Layer>()` extension method; it is the only file at the project root.
+- Un type par fichier ; le fichier porte le nom du type.
+- Namespaces de portée fichier (file-scoped) ; le namespace correspond au chemin du dossier.
+- Un dossier ne contient que des types d'un même rôle, et porte le nom de ce rôle (`Entities`, `Repositories`, `Behaviors`, `ExceptionHandlers`, …).
+- Les cas d'utilisation de l'Application sont des vertical slices : `Features/<Feature>/Commands/<Cas>/` et `Features/<Feature>/Queries/<Cas>/`.
+- Chaque couche expose une classe `DependencyInjection` avec une méthode d'extension `Add<Couche>()` ; c'est le seul fichier à la racine du projet.
 
-These rules are enforced by the architecture tests described in [Architecture › Enforced conventions](architecture.md#enforced-conventions).
+Ces règles sont vérifiées par les tests d'architecture décrits dans [Architecture › Conventions vérifiées](architecture.md#conventions-vérifiées).
 
-## Naming
+## Nommage
 
-| Kind | Pattern | Example |
+| Type | Modèle | Exemple |
 | --- | --- | --- |
-| Command | `<Verb><Noun>Command` | `CreateItemCommand` |
-| Query | `Get<Noun>Query`, `List<Nouns>Query` | `GetItemQuery` |
+| Commande | `<Verbe><Nom>Command` | `CreateItemCommand` |
+| Requête | `Get<Nom>Query`, `List<Noms>Query` | `GetItemQuery` |
 | Handler | `<Message>Handler` | `CreateItemCommandHandler` |
-| Validator | `<Message>Validator` | `CreateItemCommandValidator` |
-| Response | `<UseCase>Response` | `CreateItemResponse` |
-| Repository | `I<Entity>Repository` / `<Entity>Repository` | `IItemRepository` |
-| EF configuration | `<Entity>Configuration` | `ItemConfiguration` |
-| Endpoints | `<Entity>Endpoints`, `Map<Entity>Endpoints()` | `ItemEndpoints` |
-| Exception handler | `<Exception>Handler` | `NotFoundExceptionHandler` |
+| Validateur | `<Message>Validator` | `CreateItemCommandValidator` |
+| Réponse | `<Cas>Response` | `CreateItemResponse` |
+| Dépôt | `I<Entité>Repository` / `<Entité>Repository` | `IItemRepository` |
+| Configuration EF | `<Entité>Configuration` | `ItemConfiguration` |
+| Endpoints | `<Entité>Endpoints`, `Map<Entité>Endpoints()` | `ItemEndpoints` |
+| Gestionnaire d'exception | `<Exception>Handler` | `NotFoundExceptionHandler` |
 
-## C# style
+## Style C#
 
-- `sealed` by default for classes and records; `internal` for implementation types that other layers do not need (repositories, Unit of Work, endpoints, exception handlers).
-- Primary constructors for dependency injection.
-- Records for messages and responses.
-- Async methods end in `Async` and accept a `CancellationToken` as their last parameter, propagated to every call.
-- Guard public entry points with `ArgumentNullException.ThrowIfNull`.
-- Use `TimeProvider` instead of `DateTime.UtcNow` / `DateTimeOffset.UtcNow`.
-- Prefer `LoggerMessage` source generators or structured templates; never interpolate values into log messages.
+- `sealed` par défaut pour les classes et records ; `internal` pour les types d'implémentation dont les autres couches n'ont pas besoin (dépôts, Unit of Work, endpoints, gestionnaires d'exceptions).
+- Constructeurs primaires pour l'injection de dépendances.
+- Records pour les messages et les réponses.
+- Les méthodes asynchrones se terminent par `Async` et prennent un `CancellationToken` en dernier paramètre, propagé à chaque appel.
+- Protégez les points d'entrée publics avec `ArgumentNullException.ThrowIfNull`.
+- Utilisez `TimeProvider` plutôt que `DateTime.UtcNow` / `DateTimeOffset.UtcNow`.
+- Préférez les générateurs `LoggerMessage` ou les templates structurés ; n'interpolez jamais de valeurs dans les messages de log.
 
-Formatting rules are defined in [`.editorconfig`](../.editorconfig). Run `dotnet format` before committing.
+Les règles de formatage sont définies dans [`.editorconfig`](../.editorconfig). Lancez `dotnet format` avant de committer.
 
-## Branching
+## Branches
 
-| Branch | Purpose |
+| Branche | Rôle |
 | --- | --- |
-| `main` | Released versions; tags `vX.Y.Z` are created here |
-| `develop` | Integration branch; every change lands here through a pull request |
-| `feat/*`, `fix/*`, `docs/*`, `refactor/*`, `chore/*` | Short-lived work branches from `develop` |
+| `main` | Versions publiées ; les tags `vX.Y.Z` sont créés ici |
+| `develop` | Branche d'intégration ; chaque changement y arrive par pull request |
+| `feat/*`, `fix/*`, `docs/*`, `refactor/*`, `chore/*` | Branches de travail courtes, créées depuis `develop` |
 
 ## Commits
 
-Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`, where `type` is one of `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci`, `chore`. Pull requests are squash-merged so the history on `develop` has one conventional commit per change.
+Les commits suivent [Conventional Commits](https://www.conventionalcommits.org/fr/) : `type(portée): résumé`, où `type` vaut `feat`, `fix`, `docs`, `refactor`, `test`, `build`, `ci` ou `chore`. Les pull requests sont mergées en squash : l'historique de `develop` contient un commit conventionnel par changement.
 
-## Versioning
+## Versions
 
-The template package follows [Semantic Versioning](https://semver.org/). See [Template packaging › Releasing](template-packaging.md#releasing).
+Le package du template suit le [Semantic Versioning](https://semver.org/lang/fr/). Voir [Packaging du template › Publier une version](template-packaging.md#publier-une-version).
