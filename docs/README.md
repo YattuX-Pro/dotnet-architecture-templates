@@ -1,17 +1,17 @@
 # Documentation
 
-**English** | [Français](fr/README.md)
+**Français** | [English](en/README.md)
 
-| Page | Contents |
+| Page | Contenu |
 | --- | --- |
-| [Getting started](getting-started.md) | Requirements, generating a solution, running locally, first steps |
-| [Architecture](architecture.md) | Layers, dependency rules, request flow, folder conventions, design notes |
-| [Mediator and pipeline](mediator-and-pipeline.md) | `ISender`, handlers, `LoggingBehavior`, `ValidationBehavior`, custom behaviors |
-| [Adding a feature](adding-a-feature.md) | New use case on an existing feature; new feature with its own aggregate |
-| [Error handling](error-handling.md) | Exception types, exception handlers, ProblemDetails contract |
-| [Persistence](persistence.md) | Unit of Work, repositories, transactions, EF Core model, migrations, health check |
-| [Testing](testing.md) | Unit, architecture and integration suites; fakes; Testcontainers; coverage |
-| [Configuration](configuration.md) | Settings, environments, ports, Docker, build settings, package management |
-| [Template packaging](template-packaging.md) | Template definition, packing, local testing, CI, releases (maintainers) |
-| [Conventions](conventions.md) | Code layout, naming, C# style, branching, commits, versioning |
-| [Architecture decision records](adr/README.md) | Recorded design decisions |
+| [Démarrage](getting-started.md) | Prérequis, génération d'une solution, exécution locale, premières étapes |
+| [Architecture](architecture.md) | Couches, règles de dépendance, parcours d'une requête, conventions de dossiers, notes de conception |
+| [Médiateur et pipeline](mediator-and-pipeline.md) | `ISender`, handlers, `LoggingBehavior`, `ValidationBehavior`, behaviors personnalisés |
+| [Ajouter une feature](adding-a-feature.md) | Nouveau cas d'utilisation sur une feature existante ; nouvelle feature avec son agrégat |
+| [Gestion des erreurs](error-handling.md) | Types d'exceptions, gestionnaires d'exceptions, contrat ProblemDetails |
+| [Persistance](persistence.md) | Unit of Work, dépôts, transactions, modèle EF Core, migrations, health check |
+| [Tests](testing.md) | Suites unitaires, d'architecture et d'intégration ; faux ; Testcontainers ; couverture |
+| [Configuration](configuration.md) | Paramètres, environnements, ports, Docker, réglages de build, gestion des packages |
+| [Packaging du template](template-packaging.md) | Définition du template, packaging, test local, CI, publication (mainteneurs) |
+| [Conventions](conventions.md) | Organisation du code, nommage, style C#, branches, commits, versions |
+| [Architecture decision records](adr/README.md) | Décisions de conception documentées (en anglais) |

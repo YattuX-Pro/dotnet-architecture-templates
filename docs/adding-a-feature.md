@@ -1,41 +1,41 @@
-# Adding a feature
+# Ajouter une feature
 
-**English** | [Français](fr/adding-a-feature.md)
+**Français** | [English](en/adding-a-feature.md)
 
-This guide walks through two common changes:
+Ce guide couvre deux évolutions courantes :
 
-- [adding a use case to an existing feature](#add-a-use-case) (a `RenameItem` command exposed as `PUT /items/{id}`);
-- [adding a new feature with its own aggregate](#add-a-feature-with-a-new-aggregate) (`Projects`).
+- [ajouter un cas d'utilisation à une feature existante](#ajouter-un-cas-dutilisation) (une commande `RenameItem` exposée en `PUT /items/{id}`) ;
+- [ajouter une nouvelle feature avec son propre agrégat](#ajouter-une-feature-avec-un-nouvel-agrégat) (`Projects`).
 
-Throughout, `Lab` stands for your solution name.
+Dans tout le guide, `Lab` désigne le nom de votre solution.
 
-## Conventions at a glance
+## Les conventions en bref
 
-| Element | Location | Naming |
+| Élément | Emplacement | Nommage |
 | --- | --- | --- |
-| Command | `Application/Features/<Feature>/Commands/<UseCase>/` | `<UseCase>Command : IRequest<<UseCase>Response>` |
-| Query | `Application/Features/<Feature>/Queries/<UseCase>/` | `<UseCase>Query : IRequest<<UseCase>Response>` |
-| Handler | Same folder as its message | `<UseCase>CommandHandler`, `<UseCase>QueryHandler` |
-| Validator (optional) | Same folder as its message | `<UseCase>CommandValidator : AbstractValidator<<UseCase>Command>` |
-| Response | Same folder as its message | `<UseCase>Response`, property names matching the entity |
-| HTTP body, when it differs from the message | Same folder as its message | `<UseCase>Request` |
-| Entity | `Domain/<Feature>/Entities/` | Singular noun |
-| Repository port | `Domain/<Feature>/Repositories/` | `I<Entity>Repository` |
-| Repository implementation | `Infrastructure/Persistence/Repositories/` | `<Entity>Repository` |
-| EF configuration | `Infrastructure/Persistence/Configurations/` | `<Entity>Configuration` |
-| Endpoints | `Api/Endpoints/` | `<Entity>Endpoints` with a `Map<Entity>Endpoints` extension |
+| Commande | `Application/Features/<Feature>/Commands/<Cas>/` | `<Cas>Command : IRequest<<Cas>Response>` |
+| Requête | `Application/Features/<Feature>/Queries/<Cas>/` | `<Cas>Query : IRequest<<Cas>Response>` |
+| Handler | Même dossier que son message | `<Cas>CommandHandler`, `<Cas>QueryHandler` |
+| Validateur (facultatif) | Même dossier que son message | `<Cas>CommandValidator : AbstractValidator<<Cas>Command>` |
+| Réponse | Même dossier que son message | `<Cas>Response`, mêmes noms de propriétés que l'entité |
+| Corps HTTP, s'il diffère du message | Même dossier que son message | `<Cas>Request` |
+| Entité | `Domain/<Feature>/Entities/` | Nom au singulier |
+| Port de dépôt | `Domain/<Feature>/Repositories/` | `I<Entité>Repository` |
+| Implémentation du dépôt | `Infrastructure/Persistence/Repositories/` | `<Entité>Repository` |
+| Configuration EF | `Infrastructure/Persistence/Configurations/` | `<Entité>Configuration` |
+| Endpoints | `Api/Endpoints/` | `<Entité>Endpoints` avec une extension `Map<Entité>Endpoints` |
 
-All of these are verified by the architecture tests. A misplaced or misnamed type fails `dotnet test`.
+Tout cela est vérifié par les tests d'architecture. Un type mal placé ou mal nommé fait échouer `dotnet test`.
 
-**Nothing needs to be registered by hand** in the Application layer: handlers and validators are discovered by assembly scanning, and the pipeline applies to every message. **Mapster needs no configuration**: name response properties after the entity's properties.
+**Rien à enregistrer à la main** dans la couche Application : handlers et validateurs sont découverts par scan de l'assembly, et le pipeline s'applique à chaque message. **Mapster n'a besoin d'aucune configuration** : nommez les propriétés de la réponse comme celles de l'entité.
 
-## Add a use case
+## Ajouter un cas d'utilisation
 
-### 1. Extend the domain if needed
+### 1. Étendre le domaine si besoin
 
-Business rules belong to the entity. `Item.Rename` already validates the title, so nothing changes in the entity here.
+Les règles métier appartiennent à l'entité. `Item.Rename` valide déjà le titre, donc l'entité ne change pas ici.
 
-The handler needs to load a **tracked** entity to modify it (`GetByIdAsync` uses `AsNoTracking` for reads). Add a method to the port and its implementation:
+Le handler doit charger une entité **suivie** (tracked) pour la modifier (`GetByIdAsync` utilise `AsNoTracking` pour les lectures). Ajoutez une méthode au port et à son implémentation :
 
 ```csharp
 // Domain/Items/Repositories/IItemRepository.cs
@@ -46,9 +46,9 @@ public Task<Item?> FindForUpdateAsync(Guid id, CancellationToken cancellationTok
     db.Items.FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 ```
 
-Implement it in the unit-test fake [`InMemoryItemRepository`](../tests/Lab.UnitTests/Fakes/InMemoryItemRepository.cs) too.
+Implémentez-la aussi dans le faux des tests unitaires [`InMemoryItemRepository`](../tests/Lab.UnitTests/Fakes/InMemoryItemRepository.cs).
 
-### 2. Create the slice
+### 2. Créer la slice
 
 ```
 src/Lab.Application/Features/Items/Commands/RenameItem/
@@ -64,7 +64,7 @@ namespace Lab.Application.Features.Items.Commands.RenameItem;
 
 public sealed record RenameItemCommand(Guid Id, string Title) : IRequest<RenameItemResponse>;
 
-// HTTP body: the identifier comes from the route.
+// Corps HTTP : l'identifiant vient de la route.
 public sealed record RenameItemRequest(string Title);
 
 public sealed record RenameItemResponse(Guid Id, string Title, DateTimeOffset CreatedAt);
@@ -101,14 +101,14 @@ public sealed class RenameItemCommandHandler(IUnitOfWork unitOfWork)
 }
 ```
 
-Handler guidelines:
+Règles pour les handlers :
 
-- Inject `IUnitOfWork`, never a repository (`UnitOfWorkConventionTests`).
-- Call `SaveChangesAsync` once, after every rule has passed. Use `ExecuteInTransactionAsync` only when several saves must be atomic ([Persistence](persistence.md#explicit-transactions)).
-- Signal expected failures with the domain exceptions (`NotFoundException`, `ConflictException`, `DomainException`); do not return `null` or status codes ([Error handling](error-handling.md)).
-- Do not log entry, exit or failures; `LoggingBehavior` does it.
+- Injectez `IUnitOfWork`, jamais un dépôt (`UnitOfWorkConventionTests`).
+- Appelez `SaveChangesAsync` une seule fois, quand toutes les règles sont passées. N'utilisez `ExecuteInTransactionAsync` que si plusieurs enregistrements doivent être atomiques ([Persistance](persistence.md#transactions-explicites)).
+- Signalez les échecs attendus avec les exceptions du domaine (`NotFoundException`, `ConflictException`, `DomainException`) ; ne renvoyez ni `null` ni code de statut ([Gestion des erreurs](error-handling.md)).
+- Ne journalisez ni l'entrée, ni la sortie, ni les échecs ; `LoggingBehavior` s'en charge.
 
-### 3. Map the endpoint
+### 3. Ajouter l'endpoint
 
 ```csharp
 // Api/Endpoints/ItemEndpoints.cs
@@ -119,21 +119,21 @@ group.MapPut("/{id:guid}", async (Guid id, RenameItemRequest body, ISender sende
 });
 ```
 
-Endpoints only describe the success path and only depend on `ISender`.
+Les endpoints ne décrivent que le cas qui réussit et ne dépendent que de `ISender`.
 
-### 4. Test it
+### 4. Tester
 
-| Test | Project | Location |
+| Test | Projet | Emplacement |
 | --- | --- | --- |
-| Handler behavior with fakes (success, not found, domain rule, single save) | `Lab.UnitTests` | `Application/Features/Items/Commands/RenameItem/RenameItemCommandHandlerTests.cs` |
-| Validator rules | `Lab.UnitTests` | `Application/Features/Items/Commands/RenameItem/RenameItemCommandValidatorTests.cs` |
-| HTTP contract (200, 400, 404) against PostgreSQL | `Lab.IntegrationTests` | `Endpoints/ItemEndpointsTests.cs` |
+| Comportement du handler avec des faux (succès, introuvable, règle métier, un seul enregistrement) | `Lab.UnitTests` | `Application/Features/Items/Commands/RenameItem/RenameItemCommandHandlerTests.cs` |
+| Règles du validateur | `Lab.UnitTests` | `Application/Features/Items/Commands/RenameItem/RenameItemCommandValidatorTests.cs` |
+| Contrat HTTP (200, 400, 404) contre PostgreSQL | `Lab.IntegrationTests` | `Endpoints/ItemEndpointsTests.cs` |
 
-Add a request to `Lab.Api.http` so the endpoint can be tried by hand. See [Testing](testing.md) for the available fakes and fixtures.
+Ajoutez une requête dans `Lab.Api.http` pour pouvoir essayer l'endpoint à la main. Voir [Tests](testing.md) pour les faux et fixtures disponibles.
 
-## Add a feature with a new aggregate
+## Ajouter une feature avec un nouvel agrégat
 
-Example: a `Project` aggregate with a `CreateProject` command.
+Exemple : un agrégat `Project` avec une commande `CreateProject`.
 
 ### Domain
 
@@ -143,9 +143,9 @@ src/Lab.Domain/Projects/
 └── Repositories/IProjectRepository.cs
 ```
 
-Model the entity the same way as `Item`: private setters, a private parameterless constructor for EF Core, a static factory that enforces invariants and generates the identifier with `Guid.CreateVersion7(now)`.
+Modélisez l'entité comme `Item` : setters privés, constructeur privé sans paramètre pour EF Core, méthode de fabrique statique qui applique les invariants et génère l'identifiant avec `Guid.CreateVersion7(now)`.
 
-Expose the repository through the Unit of Work:
+Exposez le dépôt via le Unit of Work :
 
 ```csharp
 // Domain/Abstractions/IUnitOfWork.cs
@@ -157,7 +157,7 @@ IProjectRepository Projects { get; }
 ```
 src/Lab.Infrastructure/Persistence/
 ├── Configurations/ProjectConfiguration.cs     IEntityTypeConfiguration<Project>
-└── Repositories/ProjectRepository.cs          internal sealed, depends on AppDbContext
+└── Repositories/ProjectRepository.cs          internal sealed, dépend de AppDbContext
 ```
 
 ```csharp
@@ -169,9 +169,9 @@ private ProjectRepository? _projects;
 public IProjectRepository Projects => _projects ??= new ProjectRepository(db);
 ```
 
-Configurations are picked up by `ApplyConfigurationsFromAssembly`. Repositories are not registered in DI; the Unit of Work creates them so they share its `DbContext`. Add a migration once the model is ready ([Persistence › Migrations](persistence.md#migrations)).
+Les configurations sont prises en compte par `ApplyConfigurationsFromAssembly`. Les dépôts ne sont pas enregistrés dans l'injection de dépendances ; le Unit of Work les crée pour qu'ils partagent son `DbContext`. Ajoutez une migration une fois le modèle prêt ([Persistance › Migrations](persistence.md#migrations)).
 
-### Application and Api
+### Application et Api
 
 ```
 src/Lab.Application/Features/Projects/
@@ -188,15 +188,15 @@ app.MapProjectEndpoints();
 
 ### Tests
 
-- Add a `FakeUnitOfWork.Projects` property and an in-memory repository in `tests/Lab.UnitTests/Fakes/` so handler tests stay database-free.
-- `MappingConventionTests` automatically pairs every `Features/Projects/**/…Response` with the entities in `Domain/Projects/Entities` and fails if a response property has no source.
-- `UnitOfWorkConventionTests.Chaque_depot_est_expose_par_le_unit_of_work` fails if `IProjectRepository` is not exposed by `IUnitOfWork`.
+- Ajoutez une propriété `FakeUnitOfWork.Projects` et un dépôt en mémoire dans `tests/Lab.UnitTests/Fakes/` pour que les tests de handlers restent sans base.
+- `MappingConventionTests` associe automatiquement chaque `Features/Projects/**/…Response` aux entités de `Domain/Projects/Entities` et échoue si une propriété de la réponse n'a pas de source.
+- `UnitOfWorkConventionTests.Chaque_depot_est_expose_par_le_unit_of_work` échoue si `IProjectRepository` n'est pas exposé par `IUnitOfWork`.
 
-## When a response does not match the entity
+## Quand une réponse ne correspond pas à l'entité
 
-`MappingConventionTests` requires every property of a `…Response` to have a same-named source on the feature's entity, because Mapster would otherwise leave it empty without any error. When a response needs a value the entity does not carry under that name (a computed count, a flattened child):
+`MappingConventionTests` exige que chaque propriété d'une `…Response` ait une source de même nom dans l'entité de la feature, car sinon Mapster la laisserait vide sans aucune erreur. Quand une réponse a besoin d'une valeur que l'entité ne porte pas sous ce nom (un total calculé, un enfant aplati) :
 
-- prefer exposing it on the entity as a read-only property (`public int MemberCount => _members.Count;`), which keeps `Adapt<T>()` working; or
-- build the response explicitly in the handler (`new GetProjectResponse(project.Id, project.Name, project.Members.Count)`) and exclude that response from the convention test.
+- exposez-la de préférence sur l'entité comme propriété en lecture seule (`public int MemberCount => _members.Count;`), ce qui garde `Adapt<T>()` fonctionnel ; ou
+- construisez la réponse explicitement dans le handler (`new GetProjectResponse(project.Id, project.Name, project.Members.Count)`) et excluez cette réponse du test de convention.
 
-Avoid global Mapster configuration: it moves slice-specific logic away from the slice.
+Évitez la configuration Mapster globale : elle éloigne de la slice une logique qui lui est propre.
