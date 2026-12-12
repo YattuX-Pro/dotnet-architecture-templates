@@ -1,47 +1,69 @@
 # Architecture
 
+La vue d'ensemble des couches et le parcours d'une requête POST /items sont dans le [README](../../README.md#3-architecture). Cette page complète avec trois autres vues.
+
 ## Dépendances entre projets
 
-Les flèches pointent vers ce dont un projet dépend. Tout converge vers le domaine.
+Les flèches pointent vers ce dont un projet dépend (références de projet). Tout converge vers le domaine. Cette règle est vérifiée par [LayerDependencyTests.cs](../../tests/Lab.ArchitectureTests/Layers/LayerDependencyTests.cs).
 
 ```mermaid
 flowchart LR
-    Api[Lab.Api<br/>Minimal APIs, ProblemDetails, OpenAPI] --> Application
+    Api["Lab.Api<br/>Minimal APIs, ProblemDetails, OpenAPI"] --> Application
     Api --> Infrastructure
-    Infrastructure[Lab.Infrastructure<br/>EF Core, PostgreSQL] --> Application
-    Application[Lab.Application<br/>cas d'utilisation] --> Domain
-    Infrastructure -. implémente IItemRepository et IUnitOfWork .-> Domain
-    Domain[Lab.Domain<br/>entités, règles, ports]
+    Infrastructure["Lab.Infrastructure<br/>EF Core, PostgreSQL"] --> Application
+    Application["Lab.Application<br/>Sender, behaviors, Features/<br/>FluentValidation, Mapster"] --> Domain
+    Infrastructure -.->|"implémente IUnitOfWork et IItemRepository"| Domain
+    Domain["Lab.Domain<br/>entités, règles, ports, exceptions<br/>aucun package"]
 ```
 
-## Parcours d'une requête POST /items
+## Parcours d'une requête GET /items/{id}
+
+Une lecture : pas de validateur pour `GetItemQuery`, donc `ValidationBehavior` laisse passer directement, et rien n'est enregistré.
 
 ```mermaid
 sequenceDiagram
+    autonumber
     participant C as Client
-    participant E as ItemEndpoints (Api)
-    participant M as Sender + LoggingBehavior (Application)
-    participant S as CreateItemCommandHandler (Application)
-    participant D as Item (Domain)
-    participant U as UnitOfWork (Infrastructure)
-    participant R as ItemRepository (Infrastructure)
+    participant E as ItemEndpoints
+    participant L as LoggingBehavior
+    participant V as ValidationBehavior
+    participant H as GetItemQueryHandler
+    participant U as UnitOfWork
     participant P as PostgreSQL
-    C->>E: POST /items { title }
-    E->>M: SendAsync(command)
-    M->>S: HandleAsync(command) : après « Début de CreateItemCommand »
-    S->>D: Item.Create(title, now)
-    alt titre invalide
-        D-->>M: DomainException
-        M-->>E: DomainException (journalisée en avertissement)
-        E-->>C: 400 application/problem+json
-    else titre valide
-        S->>U: Items
-        U-->>S: ItemRepository (même DbContext)
-        S->>R: Add(item) : préparé en mémoire
-        S->>U: SaveChangesAsync()
-        U->>P: INSERT INTO items (une transaction)
-        S-->>M: CreateItemResponse
-        M-->>E: CreateItemResponse (« Fin de CreateItemCommand en … ms »)
-        E-->>C: 201 Created + Location
+    participant X as ExceptionHandlers
+
+    C->>E: GET /items/{id}
+    E->>L: sender.SendAsync(GetItemQuery)
+    L->>V: next()
+    V->>H: next() (aucun validateur)
+    H->>U: Items.GetByIdAsync(id)
+    U->>P: SELECT
+    alt élément introuvable
+        H--)L: NotFoundException
+        L--)X: avertissement dans les logs, puis l'exception continue
+        X-->>C: 404 ProblemDetails
+    else élément trouvé
+        H-->>L: GetItemResponse (Mapster)
+        L-->>E: GetItemResponse
+        E-->>C: 200 OK
     end
 ```
+
+## Des exceptions aux réponses HTTP
+
+Les gestionnaires sont essayés dans l'ordre où [Program.cs](../../src/Lab.Api/Program.cs) les enregistre. Le premier qui reconnaît l'exception répond ; le dernier attrape tout le reste. Détails dans le guide [gestion-des-erreurs.md](../guide/gestion-des-erreurs.md).
+
+```mermaid
+flowchart LR
+    ex(["Exception levée"]) --> v{"ValidationException ?"}
+    v -->|oui| r400v["400 Requête invalide<br/>erreurs par champ"]
+    v -->|non| d{"DomainException ?"}
+    d -->|oui| r400d["400 Règle métier non respectée"]
+    d -->|non| n{"NotFoundException ?"}
+    n -->|oui| r404["404 Ressource introuvable"]
+    n -->|non| c{"ConflictException ?"}
+    c -->|oui| r409["409 Conflit"]
+    c -->|non| r500["500 Erreur interne<br/>aucun détail technique"]
+```
+
+Chaque réponse est un ProblemDetails (`application/problem+json`) avec `instance` (la requête, par exemple `POST /items`) et `traceId` (le même que dans les logs).

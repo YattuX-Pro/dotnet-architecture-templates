@@ -17,6 +17,99 @@ Chaque lab du programme doit respecter la même Definition of Done. Ce template 
 
 ## 3. Architecture
 
+### Vue d'ensemble
+
+Les quatre couches, et le trajet d'une requête de haut en bas. Les flèches pleines montrent qui appelle qui ; les flèches en pointillés montrent qu'une classe **implémente** une interface déclarée ailleurs. Le domaine, au centre, ne dépend de personne : c'est l'Infrastructure qui s'adapte à lui (inversion de dépendance).
+
+```mermaid
+flowchart TB
+    client(["Client HTTP"])
+
+    subgraph api["Lab.Api"]
+        endpoints["ItemEndpoints<br/>POST /items, GET /items/{id}"]
+        errors["ExceptionHandlers<br/>exception → ProblemDetails"]
+    end
+
+    subgraph application["Lab.Application"]
+        sender["Sender<br/>(ISender)"]
+        logging["LoggingBehavior<br/>journalise chaque message"]
+        validation["ValidationBehavior<br/>FluentValidation"]
+        handlers["Handlers de Features/<br/>CreateItem, GetItem"]
+        sender --> logging --> validation --> handlers
+    end
+
+    subgraph domain["Lab.Domain"]
+        exceptions["DomainException, NotFoundException,<br/>ConflictException"]
+        item["Item<br/>entité et règles métier"]
+        ports["IUnitOfWork, IItemRepository<br/>ports (interfaces)"]
+    end
+
+    subgraph infrastructure["Lab.Infrastructure"]
+        uow["UnitOfWork + ItemRepository"]
+        dbcontext["AppDbContext<br/>EF Core"]
+    end
+
+    database[("PostgreSQL")]
+
+    client -->|"requête JSON"| endpoints
+    endpoints -->|"SendAsync(message)"| sender
+    handlers -.->|"lève"| exceptions
+    handlers --> item
+    handlers --> ports
+    uow -.->|"implémente"| ports
+    uow --> dbcontext --> database
+    exceptions -.->|"remonte jusqu'à l'Api"| errors
+    errors -->|"400 / 404 / 409 / 500"| client
+```
+
+### Parcours d'une requête POST /items
+
+Ce qui se passe quand un client crée un élément, avec les trois issues possibles : succès, requête invalide, titre déjà pris. Toutes les erreurs repartent au même format, ProblemDetails (RFC 9457), avec un `traceId` pour retrouver la ligne de log correspondante.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant C as Client
+    participant E as ItemEndpoints
+    participant L as LoggingBehavior
+    participant V as ValidationBehavior
+    participant H as CreateItemCommandHandler
+    participant U as UnitOfWork
+    participant P as PostgreSQL
+    participant X as ExceptionHandlers
+
+    C->>E: POST /items { "title": "..." }
+    E->>L: sender.SendAsync(CreateItemCommand)
+    Note over L: « Début de CreateItemCommand »
+    L->>V: next()
+    V->>V: CreateItemCommandValidator
+    alt titre vide ou trop long
+        V--)L: ValidationException
+        L--)X: avertissement dans les logs, puis l'exception continue
+        X-->>C: 400 ValidationProblemDetails (erreurs par champ)
+    else forme valide
+        V->>H: next()
+        H->>H: Item.Create(title, now) applique les règles du domaine
+        H->>U: Items.ExistsWithTitleAsync(title)
+        U->>P: SELECT
+        alt titre déjà utilisé
+            H--)L: ConflictException
+            L--)X: avertissement dans les logs, puis l'exception continue
+            X-->>C: 409 ProblemDetails
+        else titre libre
+            H->>U: Items.Add(item) puis SaveChangesAsync()
+            U->>P: INSERT INTO items (une seule transaction)
+            H-->>L: CreateItemResponse (Mapster)
+            Note over L: « Fin de CreateItemCommand en … ms »
+            L-->>E: CreateItemResponse
+            E-->>C: 201 Created + Location: /items/{id}
+        end
+    end
+    Note over X: Toute autre exception est une panne : 500 ProblemDetails,<br/>sans détail technique, avec le traceId.
+```
+
+### Les projets
+
 ```
 src/
 ├── Lab.Domain              entités, règles métier, ports (aucun package)
@@ -65,7 +158,7 @@ src/Lab.Infrastructure/
 src/Lab.Api/
 ├── Program.cs                                        composition root
 ├── Endpoints/               ItemEndpoints
-└── ExceptionHandlers/       ValidationExceptionHandler, DomainExceptionHandler
+└── ExceptionHandlers/       un gestionnaire par erreur : Validation (400), Domain (400), NotFound (404), Conflict (409), Unhandled (500)
 tests/Lab.UnitTests/         Domain/Items, Application/Features/Items/..., Application/Behaviors, Application/Messaging, Application/Mappings, Fakes/
 tests/Lab.IntegrationTests/  Endpoints/, Fixtures/
 tests/Lab.ArchitectureTests/ Layers/, Conventions/, Helpers/
@@ -81,7 +174,7 @@ Les conversions entité → DTO passent par [Mapster](https://github.com/Mapster
 
 `IUnitOfWork` rassemble tous les dépôts : un service n'injecte que lui et écrit `unitOfWork.Items.Add(item)`. Les dépôts **préparent** les modifications, mais ne les enregistrent jamais. C'est le cas d'utilisation qui décide quand tout part en base, en une seule transaction, avec `unitOfWork.SaveChangesAsync()`. Si une règle métier échoue avant, rien n'est écrit. Pour un nouveau dépôt, ajoutez sa propriété dans `IUnitOfWork` et `UnitOfWork` ; un test d'architecture le vérifie. Explications et exemples : [docs/guide/unit-of-work.md](docs/guide/unit-of-work.md).
 
-Le parcours complet d'une requête et le graphe des dépendances sont dans [docs/diagrams/architecture.md](docs/diagrams/architecture.md).
+D'autres diagrammes (dépendances entre projets, lecture GET /items/{id}, ordre des gestionnaires d'erreurs) sont dans [docs/diagrams/architecture.md](docs/diagrams/architecture.md).
 
 ## 4. Démarrage rapide
 
