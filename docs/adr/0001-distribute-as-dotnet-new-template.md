@@ -1,6 +1,6 @@
 # ADR-0001: Distribute the solution as a `dotnet new` template package
 
-- **Status:** Accepted
+- **Status:** Accepted; package layout superseded by [ADR-0002](0002-one-package-several-architecture-templates.md)
 - **Date:** 2026-12-08 (revised 2026-12-12)
 
 ## Context

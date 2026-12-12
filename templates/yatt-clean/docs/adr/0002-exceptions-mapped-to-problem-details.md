@@ -1,4 +1,4 @@
-# ADR-0003: Signal expected failures with exceptions mapped to ProblemDetails
+# ADR-0002: Signal expected failures with exceptions mapped to ProblemDetails
 
 - **Status:** Accepted
 - **Date:** 2026-12-12

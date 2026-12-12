@@ -1,5 +1,7 @@
 name: CI
 
+# Compile et teste les sources de chaque template (templates/<nom>/), tels qu'ils sont dans le dépôt.
+# Un nouveau dossier dans templates/ est pris en compte automatiquement.
 on:
   push:
     branches: [main, develop]
@@ -9,14 +11,32 @@ permissions:
   contents: read
 
 jobs:
-  build-and-test:
+  discover:
     runs-on: ubuntu-latest
+    outputs:
+      templates: ${{ steps.list.outputs.templates }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lister les templates
+        id: list
+        run: echo "templates=$(find templates -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | jq -R . | jq -cs .)" >> "$GITHUB_OUTPUT"
+
+  build-and-test:
+    needs: discover
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJSON(needs.discover.outputs.templates) }}
+    defaults:
+      run:
+        working-directory: templates/${{ matrix.template }}
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-dotnet@v6
         with:
-          global-json-file: global.json
+          global-json-file: templates/${{ matrix.template }}/global.json
 
       - name: Restore
         run: dotnet restore Lab.slnx
@@ -32,13 +52,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: coverage
-          path: "**/TestResults/**/*.cobertura.xml"
+          name: coverage-${{ matrix.template }}
+          path: templates/${{ matrix.template }}/**/TestResults/**/*.cobertura.xml
 
-  docker:
-    runs-on: ubuntu-latest
-    needs: build-and-test
-    steps:
-      - uses: actions/checkout@v7
-      - name: Build API image
-        run: docker build -f src/Lab.Api/Dockerfile -t lab-api:ci .
+      - name: Build des images Docker
+        run: |
+          find src -name Dockerfile -print0 | while IFS= read -r -d '' dockerfile; do
+            echo "::group::docker build $dockerfile"
+            docker build -f "$dockerfile" .
+            echo "::endgroup::"
+          done

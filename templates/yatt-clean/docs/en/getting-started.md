@@ -12,8 +12,6 @@
 
 ## Create a solution
 
-### From the NuGet template (recommended)
-
 ```bash
 dotnet new install Yatt.Templates
 dotnet new yatt-clean -o Contoso.Orders
@@ -25,16 +23,6 @@ The value of `-n` (or of `-o` when `-n` is omitted) replaces the `Lab.` prefix i
 | --- | --- |
 | `dotnet new update` | Update installed templates to their latest published version |
 | `dotnet new uninstall Yatt.Templates` | Remove the template package |
-
-### From the GitHub template repository
-
-Use **Use this template** on GitHub, clone the new repository, then rename the solution:
-
-```bash
-./scripts/rename.sh ContosoOrders
-```
-
-The script requires a PascalCase name without dots. It rewrites `Lab.<Layer>` references in tracked files and renames the projects, folders and solution with `git mv`. The NuGet template is the preferred path because it supports dotted names and leaves no script in the generated repository.
 
 ## Run locally
 

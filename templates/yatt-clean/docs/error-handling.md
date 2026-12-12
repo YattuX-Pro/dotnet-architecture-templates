@@ -2,7 +2,7 @@
 
 **Français** | [English](en/error-handling.md)
 
-Toutes les réponses d'erreur utilisent un format unique : `ProblemDetails` tel que défini par la [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), servi en `application/problem+json`. Les échecs attendus sont exprimés par des exceptions typées levées dans le Domain ou l'Application, puis traduites en HTTP par des gestionnaires dédiés dans la couche Api ([ADR-0003](adr/0003-exceptions-mapped-to-problem-details.md)).
+Toutes les réponses d'erreur utilisent un format unique : `ProblemDetails` tel que défini par la [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), servi en `application/problem+json`. Les échecs attendus sont exprimés par des exceptions typées levées dans le Domain ou l'Application, puis traduites en HTTP par des gestionnaires dédiés dans la couche Api ([ADR-0002](adr/0002-exceptions-mapped-to-problem-details.md)).
 
 ## Types d'exceptions
 

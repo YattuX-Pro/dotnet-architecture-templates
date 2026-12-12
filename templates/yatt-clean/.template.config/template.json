@@ -51,12 +51,9 @@
         "**/[Bb]in/**",
         "**/[Oo]bj/**",
         ".template.config/**",
-        ".git/**",
-        "pack/**",
-        "templates/**",
-        "scripts/rename.sh",
-        ".github/workflows/template-package.yml",
-        "**/TestResults/**"
+        "**/TestResults/**",
+        "**/*.user",
+        "**/.DS_Store"
       ]
     }
   ],

@@ -52,4 +52,4 @@ Les commits suivent [Conventional Commits](https://www.conventionalcommits.org/f
 
 ## Versions
 
-Le package du template suit le [Semantic Versioning](https://semver.org/lang/fr/). Voir [Packaging du template › Publier une version](template-packaging.md#publier-une-version).
+Les versions publiées suivent le [Semantic Versioning](https://semver.org/lang/fr/) et sont taguées `vX.Y.Z` sur `main`.

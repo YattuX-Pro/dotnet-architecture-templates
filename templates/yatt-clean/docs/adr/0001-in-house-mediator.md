@@ -1,4 +1,4 @@
-# ADR-0002: Use an in-house mediator instead of a mediator library
+# ADR-0001: Use an in-house mediator instead of a mediator library
 
 - **Status:** Accepted
 - **Date:** 2026-12-11

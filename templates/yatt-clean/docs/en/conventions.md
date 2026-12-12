@@ -52,4 +52,4 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `ty
 
 ## Versioning
 
-The template package follows [Semantic Versioning](https://semver.org/). See [Template packaging › Releasing](template-packaging.md#releasing).
+Releases follow [Semantic Versioning](https://semver.org/) and are tagged `vX.Y.Z` on `main`.
