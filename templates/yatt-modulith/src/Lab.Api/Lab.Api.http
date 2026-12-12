@@ -1,0 +1,39 @@
+@api = http://localhost:5080
+
+### Santé
+GET {{api}}/health
+
+### Catalog : créer un article
+# @name createItem
+POST {{api}}/catalog/items
+Content-Type: application/json
+
+{ "title": "Premier article" }
+
+### Catalog : lire l'article
+GET {{api}}/catalog/items/{{createItem.response.body.$.id}}
+
+### Catalog : entrée invalide (400 ProblemDetails)
+POST {{api}}/catalog/items
+Content-Type: application/json
+
+{ "title": "" }
+
+### Orders : commander l'article créé (le module Orders interroge Catalog par son contrat)
+# @name placeOrder
+POST {{api}}/orders
+Content-Type: application/json
+
+{ "itemId": "{{createItem.response.body.$.id}}", "quantity": 2 }
+
+### Orders : lire la commande
+GET {{api}}/orders/{{placeOrder.response.body.$.id}}
+
+### Orders : article inconnu (400 ProblemDetails)
+POST {{api}}/orders
+Content-Type: application/json
+
+{ "itemId": "0190a000-0000-7000-8000-000000000001", "quantity": 1 }
+
+### Orders : commande introuvable (404 ProblemDetails)
+GET {{api}}/orders/0190a000-0000-7000-8000-000000000001

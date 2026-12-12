@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Hôte du monolithe : il compose les modules et gère ce qui est commun au HTTP (erreurs, OpenAPI, santé). -->
+  <ItemGroup>
+    <ProjectReference Include="..\Lab.Shared\Lab.Shared.csproj" />
+    <ProjectReference Include="..\Modules\Catalog\Lab.Modules.Catalog\Lab.Modules.Catalog.csproj" />
+    <ProjectReference Include="..\Modules\Orders\Lab.Modules.Orders\Lab.Modules.Orders.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

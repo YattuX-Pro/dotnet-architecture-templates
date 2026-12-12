@@ -1,0 +1,118 @@
+# Monolithe modulaire
+
+**Français** | [English](README.en.md)
+
+[![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/download/dotnet/10.0)
+
+Application .NET 10 organisée en monolithe modulaire : un seul déploiement, des modules indépendants qui communiquent par des contrats publics et possèdent chacun leur schéma de base de données. Cette solution est générée par le template `yatt-modulith` du package [Yatt.Templates](https://www.nuget.org/packages/Yatt.Templates).
+
+```bash
+dotnet new install Yatt.Templates
+dotnet new yatt-modulith -o Contoso.Shop
+```
+
+## Fonctionnalités
+
+- **Modules isolés** : un projet par module, dont tous les types sont `internal` sauf son point d'entrée `<Nom>Module`.
+- **Contrats entre modules** : un module n'utilise un autre module que par son projet `Contracts` (interfaces et DTO). L'exemple montre `Orders` qui interroge `Catalog` par `ICatalogApi`.
+- **Un schéma par module** : une base PostgreSQL, un `DbContext`, un schéma et un historique de migrations par module, sans clé étrangère entre schémas.
+- **Vertical slices dans chaque module** : `Features/<Cas>/<Cas>.cs` regroupe endpoint, message, validateur, handler et réponse, découverts automatiquement.
+- **Noyau partagé** : médiateur maison (`ISender`) avec journalisation et validation, contrat d'erreur `ProblemDetails` RFC 9457 commun à tous les modules.
+- **Frontières vérifiées** : les tests d'architecture font échouer le build si un module référence l'implémentation d'un autre, expose un type public ou partage un schéma.
+- **Trois suites de tests** : unitaires, d'architecture et d'intégration (WebApplicationFactory + Testcontainers).
+- **Socle d'ingénierie** : Central Package Management, types référence nullables, avertissements traités comme erreurs, Dockerfile, Docker Compose, CI GitHub Actions et Dependabot.
+
+## Démarrage rapide
+
+**Prérequis :** [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) et Docker.
+
+```bash
+# API et PostgreSQL dans des conteneurs
+docker compose -f deploy/docker-compose.yml up --build
+# API : http://localhost:8080   OpenAPI : /openapi/v1.json   Santé : /health
+
+# Ou l'API sur la machine, la base dans Docker
+docker compose -f deploy/docker-compose.yml up -d db
+dotnet run --project src/Lab.Api        # http://localhost:5080
+
+# Compiler et tester
+dotnet build Lab.slnx
+dotnet test --solution Lab.slnx
+```
+
+Voir [Démarrage](docs/getting-started.md) pour les premières étapes après la génération.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Host["Lab.Api<br/>hôte"] --> Catalog["Module Catalog<br/>schéma catalog"]
+    Host --> Orders["Module Orders<br/>schéma orders"]
+    Orders -->|ICatalogApi| Contracts["Catalog.Contracts"]
+    Catalog -->|implémente| Contracts
+    Catalog --> Shared["Lab.Shared<br/>médiateur, behaviors, erreurs"]
+    Orders --> Shared
+```
+
+L'hôte compose les modules et gère ce qui est commun au HTTP. Chaque module enregistre sa base, ses handlers, ses validateurs et ses endpoints. Un module ne connaît des autres que leurs contrats.
+
+Détails : [docs/architecture.md](docs/architecture.md).
+
+## Structure du projet
+
+```
+├── src/
+│   ├── Lab.Api/                            Hôte : Program.cs, gestionnaires d'exceptions, Dockerfile
+│   ├── Lab.Shared/                         Noyau : médiateur, behaviors, endpoints, exceptions, base des modules
+│   └── Modules/
+│       ├── Catalog/
+│       │   ├── Lab.Modules.Catalog/            Slices, Domain, CatalogDbContext, implémentation du contrat
+│       │   └── Lab.Modules.Catalog.Contracts/  ICatalogApi, CatalogItem
+│       └── Orders/
+│           └── Lab.Modules.Orders/             Slices, Domain, OrdersDbContext
+├── tests/
+│   ├── Lab.UnitTests/                      Noyau, entités et validateurs des modules
+│   ├── Lab.ArchitectureTests/              Frontières des modules, schémas, slices
+│   └── Lab.IntegrationTests/               Modules de bout en bout contre PostgreSQL (Testcontainers)
+├── deploy/docker-compose.yml               API + PostgreSQL pour l'exécution locale
+└── docs/                                   Documentation de référence et ADR
+```
+
+`Lab` est le nom générique du template. Dans une solution générée, il devient le nom passé à `-n`/`-o`.
+
+## Ajouter une feature ou un module
+
+- **Un cas d'utilisation** : un fichier `Features/<Cas>/<Cas>.cs` dans le module qui possède les données.
+- **Un appel à un autre module** : une méthode dans son projet `Contracts`, implémentée dans son dossier `PublicApi/`.
+- **Un module** : un projet `Lab.Modules.<Nom>`, une classe `<Nom>Module`, un `DbContext` dans son schéma, et une ligne dans `Program.cs`.
+
+Guide complet : [docs/adding-a-feature.md](docs/adding-a-feature.md).
+
+## Documentation
+
+| Sujet | Description |
+| --- | --- |
+| [Démarrage](docs/getting-started.md) | Installer, générer, lancer, premières étapes |
+| [Architecture](docs/architecture.md) | Hôte, noyau, modules, contrats, schémas, règles vérifiées |
+| [Ajouter une feature](docs/adding-a-feature.md) | Nouvelle slice, appel à un autre module, nouveau module |
+| [Persistance](docs/persistence.md) | Un `DbContext` et un schéma par module, migrations |
+| [Gestion des erreurs](docs/error-handling.md) | Types d'exceptions, contrat ProblemDetails |
+| [Tests](docs/testing.md) | Suites de tests, Testcontainers, couverture |
+| [Configuration](docs/configuration.md) | Paramètres, environnements, Docker, build et packages |
+| [Conventions](docs/conventions.md) | Organisation du code, nommage, branches et commits |
+| [Architecture decision records](docs/adr/README.md) | Pourquoi les grands choix de conception ont été faits (en anglais) |
+
+## Stack technique
+
+| Domaine | Choix |
+| --- | --- |
+| Runtime | .NET 10, ASP.NET Core Minimal APIs |
+| Persistance | EF Core 10, Npgsql, PostgreSQL 17 (un schéma par module) |
+| Validation | FluentValidation 12 |
+| Description de l'API | `Microsoft.AspNetCore.OpenApi` |
+| Tests | xUnit v3 sur Microsoft.Testing.Platform, Shouldly, NetArchTest, Testcontainers |
+| Livraison | Image Docker multi-étapes, Docker Compose, GitHub Actions, Dependabot |
+
+## Intégration continue
+
+Le workflow [CI](.github/workflows/ci.yml) tourne sur les push vers `main` et `develop` et sur les pull requests : restore, build en Release, tous les tests avec couverture Cobertura, puis build de l'image Docker. [Dependabot](.github/dependabot.yml) propose les mises à jour des packages NuGet et des actions GitHub.

@@ -1,0 +1,15 @@
+# Documentation
+
+[Français](../README.md) | **English**
+
+| Page | Content |
+| --- | --- |
+| [Getting started](getting-started.md) | Prerequisites, generating a solution, running locally, first steps |
+| [Architecture](architecture.md) | Host, shared kernel, modules, contracts, schemas, slices, enforced rules |
+| [Adding a feature](adding-a-feature.md) | New slice in a module; calling another module; new module |
+| [Persistence](persistence.md) | One `DbContext` and one schema per module, reads, writes, migrations |
+| [Error handling](error-handling.md) | Exception types, exception handlers, ProblemDetails contract |
+| [Testing](testing.md) | Unit, architecture and integration suites; Testcontainers; coverage |
+| [Configuration](configuration.md) | Settings, environments, ports, Docker, build settings, package management |
+| [Conventions](conventions.md) | Code organization, naming, C# style, branching, commits, versioning |
+| [Architecture decision records](../adr/README.md) | Documented design decisions |
