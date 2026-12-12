@@ -63,11 +63,16 @@ The **Package NuGet** workflow runs on pushes to `main` and `develop`, on pull r
 1. Packs the template. On a tag, the package version is the tag without `v`; otherwise the `<Version>` from the project is used.
 2. Installs the package, generates `SmokeTest`, builds it in Release and runs its unit and architecture tests.
 3. Uploads the `.nupkg` as the `nupkg` artifact.
-4. On tags only, pushes the package to nuget.org with `--skip-duplicate`.
+4. On tags only, pushes the package to nuget.org with `--skip-duplicate`, using Trusted Publishing (no stored API key).
 
 ## Releasing
 
-Prerequisite: a `NUGET_API_KEY` repository secret with push rights for `Yatt.Templates`.
+Publishing uses nuget.org [Trusted Publishing](https://learn.microsoft.com/nuget/nuget-org/trusted-publishing): GitHub Actions gets a short-lived API key (valid for 1 hour) through OIDC, with no key stored in the repository.
+
+Prerequisites (one-time setup):
+
+- On nuget.org, open your profile menu, **Trusted Publishing**, and add a policy: repository owner `YattuX-Pro`, repository `dotnet-clean-architecture-template`, workflow file `template-package.yml`, environment left empty.
+- In GitHub, **Settings > Secrets and variables > Actions**, create the `NUGET_USER` secret with your nuget.org profile name (not your email address).
 
 1. Merge `develop` into `main` through a pull request.
 2. Tag the release on `main` with a SemVer version and push the tag:
