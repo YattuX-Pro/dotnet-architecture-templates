@@ -1,7 +1,7 @@
 name: Package NuGet
 
-# Construit le package Yatt.Templates, vérifie qu'un projet généré compile et passe ses tests,
-# puis le publie sur nuget.org quand on pousse un tag vX.Y.Z (ex. v1.0.0).
+# Construit le package Yatt.Templates, génère une solution avec chaque template, la compile et la teste,
+# puis publie le package sur nuget.org quand on pousse un tag vX.Y.Z (ex. v1.0.0).
 on:
   push:
     branches: [main, develop]
@@ -14,6 +14,8 @@ permissions:
 jobs:
   pack:
     runs-on: ubuntu-latest
+    outputs:
+      templates: ${{ steps.list.outputs.templates }}
     steps:
       - uses: actions/checkout@v7
 
@@ -32,23 +34,54 @@ jobs:
       - name: Pack
         run: dotnet pack pack/Yatt.Templates.csproj -c Release -o artifacts ${{ steps.version.outputs.args }}
 
-      # Test de fumée : on installe le package comme un utilisateur, on génère un projet et on le compile.
-      - name: Installer le template et générer un projet
-        run: |
-          dotnet new install artifacts/Yatt.Templates.*.nupkg
-          dotnet new yatt-clean -o "$RUNNER_TEMP/SmokeTest"
-
-      - name: Build et tests du projet généré
-        working-directory: ${{ runner.temp }}/SmokeTest
-        run: |
-          dotnet build SmokeTest.slnx -c Release
-          dotnet test --project tests/SmokeTest.UnitTests -c Release --no-build
-          dotnet test --project tests/SmokeTest.ArchitectureTests -c Release --no-build
+      # Les noms courts déclarés dans chaque templates/<nom>/.template.config/template.json.
+      - name: Lister les templates
+        id: list
+        run: echo "templates=$(jq -s -c '[.[].shortName]' templates/*/.template.config/template.json)" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v7
         with:
           name: nupkg
           path: artifacts/*.nupkg
+
+  smoke-test:
+    # Test de fumée : on installe le package comme un utilisateur, on génère une solution et on la valide.
+    needs: pack
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        template: ${{ fromJSON(needs.pack.outputs.templates) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: nupkg
+          path: artifacts
+
+      - name: Installer le package et générer une solution
+        run: |
+          dotnet new install artifacts/Yatt.Templates.*.nupkg
+          dotnet new ${{ matrix.template }} -o "$RUNNER_TEMP/SmokeTest"
+
+      - name: Vérifier le renommage
+        working-directory: ${{ runner.temp }}/SmokeTest
+        run: |
+          if grep -rIl "Lab\." . ; then
+            echo "::error::Des références « Lab. » n'ont pas été remplacées."
+            exit 1
+          fi
+
+      - name: Build et tests de la solution générée
+        working-directory: ${{ runner.temp }}/SmokeTest
+        run: |
+          dotnet build SmokeTest.slnx -c Release
+          dotnet test --solution SmokeTest.slnx -c Release --no-build
 
   publish:
     # Publication uniquement sur un tag, via Trusted Publishing (OIDC) : aucune clé API stockée.
@@ -56,7 +89,7 @@ jobs:
     # Prérequis : une politique Trusted Publishing sur nuget.org pour ce dépôt et ce fichier de workflow,
     # et le secret NUGET_USER (nom de profil nuget.org, pas l'adresse e-mail).
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: pack
+    needs: smoke-test
     runs-on: ubuntu-latest
     permissions:
       contents: read

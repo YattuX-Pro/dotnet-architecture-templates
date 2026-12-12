@@ -2,7 +2,7 @@
 
 [Français](../error-handling.md) | **English**
 
-Every error response uses a single format: `ProblemDetails` as defined by [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), served as `application/problem+json`. Expected failures are expressed as typed exceptions raised in the Domain or Application layer and translated to HTTP by dedicated handlers in the Api layer ([ADR-0003](../adr/0003-exceptions-mapped-to-problem-details.md)).
+Every error response uses a single format: `ProblemDetails` as defined by [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457), served as `application/problem+json`. Expected failures are expressed as typed exceptions raised in the Domain or Application layer and translated to HTTP by dedicated handlers in the Api layer ([ADR-0002](../adr/0002-exceptions-mapped-to-problem-details.md)).
 
 ## Exception types
 

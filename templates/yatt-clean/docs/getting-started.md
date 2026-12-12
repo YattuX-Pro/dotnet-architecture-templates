@@ -12,8 +12,6 @@
 
 ## Créer une solution
 
-### Depuis le template NuGet (recommandé)
-
 ```bash
 dotnet new install Yatt.Templates
 dotnet new yatt-clean -o Contoso.Orders
@@ -25,16 +23,6 @@ La valeur de `-n` (ou de `-o` si `-n` est absent) remplace le préfixe `Lab.` da
 | --- | --- |
 | `dotnet new update` | Met à jour les templates installés vers leur dernière version publiée |
 | `dotnet new uninstall Yatt.Templates` | Désinstalle le package de templates |
-
-### Depuis le dépôt template GitHub
-
-Utilisez **Use this template** sur GitHub, clonez le nouveau dépôt, puis renommez la solution :
-
-```bash
-./scripts/rename.sh ContosoOrders
-```
-
-Le script exige un nom en PascalCase sans point. Il réécrit les références `Lab.<Couche>` dans les fichiers suivis et renomme les projets, dossiers et la solution avec `git mv`. Le template NuGet reste la voie recommandée : il accepte les noms avec des points et ne laisse aucun script dans le dépôt généré.
 
 ## Lancer en local
 

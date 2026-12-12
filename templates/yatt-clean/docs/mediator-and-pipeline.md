@@ -2,7 +2,7 @@
 
 **Français** | [English](en/mediator-and-pipeline.md)
 
-La couche Application expose ses cas d'utilisation via un petit médiateur maison. Les endpoints envoient des messages ; le médiateur trouve le handler correspondant et l'entoure d'un pipeline ordonné de behaviors. Aucune dépendance à MediatR ni à une autre bibliothèque de médiation ([ADR-0002](adr/0002-in-house-mediator.md)).
+La couche Application expose ses cas d'utilisation via un petit médiateur maison. Les endpoints envoient des messages ; le médiateur trouve le handler correspondant et l'entoure d'un pipeline ordonné de behaviors. Aucune dépendance à MediatR ni à une autre bibliothèque de médiation ([ADR-0001](adr/0001-in-house-mediator.md)).
 
 ## Contrats
 

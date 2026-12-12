@@ -1,15 +1,18 @@
 # Yatt.Templates
 
-`dotnet new` templates for production-ready .NET 10 services.
+`dotnet new` templates for production-ready .NET 10 services. One package, one template per architecture style.
 
 | Template | Short name | Description |
 | --- | --- | --- |
-| Clean Architecture API | `yatt-clean` | Minimal API on .NET 10 with Domain, Application, Infrastructure and Api layers, an in-house mediator with logging and validation behaviors, ProblemDetails error handling, EF Core and PostgreSQL with a Unit of Work, and unit, architecture and integration tests (Testcontainers). Includes Dockerfile, Docker Compose and GitHub Actions CI. |
+| Clean Architecture API | `yatt-clean` | Minimal API with Domain, Application, Infrastructure and Api layers, an in-house mediator with logging and validation behaviors, ProblemDetails error handling, EF Core and PostgreSQL with a Unit of Work, and unit, architecture and integration tests (Testcontainers). |
+
+Every template generates a complete solution: Central Package Management, nullable reference types, warnings as errors, Dockerfile, Docker Compose, GitHub Actions CI and Dependabot.
 
 ## Install
 
 ```bash
 dotnet new install Yatt.Templates
+dotnet new list yatt
 ```
 
 ## Create a solution
@@ -34,4 +37,4 @@ dotnet new uninstall Yatt.Templates
 
 ## Documentation
 
-Source code and full documentation: https://github.com/YattuX-Pro/dotnet-clean-architecture-template
+Source code and full documentation: https://github.com/YattuX-Pro/dotnet-architecture-templates

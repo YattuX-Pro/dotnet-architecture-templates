@@ -1,13 +1,15 @@
 version: 2
 updates:
+  # Packages NuGet de chaque template (un Directory.Packages.props par dossier templates/<nom>/).
   - package-ecosystem: nuget
-    directory: /
+    directories: ["/templates/*"]
     schedule:
       interval: weekly
     groups:
       nuget:
         patterns: ["*"]
+  # Actions GitHub du dépôt et des workflows livrés dans chaque template.
   - package-ecosystem: github-actions
-    directory: /
+    directories: ["/", "/templates/*"]
     schedule:
       interval: monthly

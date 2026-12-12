@@ -12,6 +12,5 @@
 | [Persistance](persistence.md) | Unit of Work, dépôts, transactions, modèle EF Core, migrations, health check |
 | [Tests](testing.md) | Suites unitaires, d'architecture et d'intégration ; faux ; Testcontainers ; couverture |
 | [Configuration](configuration.md) | Paramètres, environnements, ports, Docker, réglages de build, gestion des packages |
-| [Packaging du template](template-packaging.md) | Définition du template, packaging, test local, CI, publication (mainteneurs) |
 | [Conventions](conventions.md) | Organisation du code, nommage, style C#, branches, commits, versions |
 | [Architecture decision records](adr/README.md) | Décisions de conception documentées (en anglais) |
