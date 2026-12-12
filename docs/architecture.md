@@ -1,5 +1,7 @@
 # Architecture
 
+**English** | [Français](fr/architecture.md)
+
 The solution follows Clean Architecture: business rules sit at the center and every dependency points inward. Use cases are organized as vertical slices inside the Application layer.
 
 ## Layers

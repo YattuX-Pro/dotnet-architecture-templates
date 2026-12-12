@@ -1,5 +1,7 @@
 # Conventions
 
+**English** | [Français](fr/conventions.md)
+
 ## Code layout
 
 - One type per file; the file is named after the type.

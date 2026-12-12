@@ -1,5 +1,7 @@
 # Documentation
 
+**English** | [Français](fr/README.md)
+
 | Page | Contents |
 | --- | --- |
 | [Getting started](getting-started.md) | Requirements, generating a solution, running locally, first steps |

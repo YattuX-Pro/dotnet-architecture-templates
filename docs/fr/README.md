@@ -1,0 +1,17 @@
+# Documentation
+
+[English](../README.md) | **Français**
+
+| Page | Contenu |
+| --- | --- |
+| [Démarrage](getting-started.md) | Prérequis, génération d'une solution, exécution locale, premières étapes |
+| [Architecture](architecture.md) | Couches, règles de dépendance, parcours d'une requête, conventions de dossiers, notes de conception |
+| [Médiateur et pipeline](mediator-and-pipeline.md) | `ISender`, handlers, `LoggingBehavior`, `ValidationBehavior`, behaviors personnalisés |
+| [Ajouter une feature](adding-a-feature.md) | Nouveau cas d'utilisation sur une feature existante ; nouvelle feature avec son agrégat |
+| [Gestion des erreurs](error-handling.md) | Types d'exceptions, gestionnaires d'exceptions, contrat ProblemDetails |
+| [Persistance](persistence.md) | Unit of Work, dépôts, transactions, modèle EF Core, migrations, health check |
+| [Tests](testing.md) | Suites unitaires, d'architecture et d'intégration ; faux ; Testcontainers ; couverture |
+| [Configuration](configuration.md) | Paramètres, environnements, ports, Docker, réglages de build, gestion des packages |
+| [Packaging du template](template-packaging.md) | Définition du template, packaging, test local, CI, publication (mainteneurs) |
+| [Conventions](conventions.md) | Organisation du code, nommage, style C#, branches, commits, versions |
+| [Architecture decision records](../adr/README.md) | Décisions de conception documentées (en anglais) |

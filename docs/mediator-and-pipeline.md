@@ -1,5 +1,7 @@
 # Mediator and pipeline
 
+**English** | [Français](fr/mediator-and-pipeline.md)
+
 The Application layer exposes its use cases through a small in-house mediator. Endpoints send messages; the mediator resolves the matching handler and wraps it in an ordered pipeline of behaviors. There is no dependency on MediatR or any other mediator library ([ADR-0002](adr/0002-in-house-mediator.md)).
 
 ## Contracts

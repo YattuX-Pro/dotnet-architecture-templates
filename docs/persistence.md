@@ -1,5 +1,7 @@
 # Persistence
 
+**English** | [Français](fr/persistence.md)
+
 Persistence uses EF Core 10 with PostgreSQL (Npgsql). The Application layer depends only on two kinds of ports declared in the Domain: a **Unit of Work** and **repositories**. EF Core types never leave the Infrastructure layer.
 
 ## Unit of Work
