@@ -1,75 +1,75 @@
 # Configuration
 
-**English** | [Français](fr/configuration.md)
+**Français** | [English](en/configuration.md)
 
-## Application settings
+## Paramètres de l'application
 
-The API uses the standard ASP.NET Core configuration stack: `appsettings.json`, `appsettings.{Environment}.json`, user secrets (Development), environment variables, then command-line arguments.
+L'API utilise la chaîne de configuration standard d'ASP.NET Core : `appsettings.json`, `appsettings.{Environment}.json`, user secrets (Development), variables d'environnement, puis arguments de ligne de commande.
 
-| Key | Required | Default source | Description |
+| Clé | Obligatoire | Source par défaut | Description |
 | --- | --- | --- | --- |
-| `ConnectionStrings:Database` | Yes | `appsettings.Development.json` (local only) | Npgsql connection string. Startup fails with `InvalidOperationException` if missing. |
-| `Logging:LogLevel:*` | No | `appsettings.json` | `Information` by default, `Warning` for `Microsoft.AspNetCore` |
-| `AllowedHosts` | No | `appsettings.json` | `*` |
-| `ASPNETCORE_ENVIRONMENT` | No | Launch profile / Compose | `Development` enables OpenAPI and schema creation |
+| `ConnectionStrings:Database` | Oui | `appsettings.Development.json` (local uniquement) | Chaîne de connexion Npgsql. Le démarrage échoue avec `InvalidOperationException` si elle est absente. |
+| `Logging:LogLevel:*` | Non | `appsettings.json` | `Information` par défaut, `Warning` pour `Microsoft.AspNetCore` |
+| `AllowedHosts` | Non | `appsettings.json` | `*` |
+| `ASPNETCORE_ENVIRONMENT` | Non | Profil de lancement / Compose | `Development` active OpenAPI et la création du schéma |
 
-Environment variables use `__` as the section separator:
+Les variables d'environnement utilisent `__` comme séparateur de section :
 
 ```bash
 export ConnectionStrings__Database="Host=db.internal;Port=5432;Database=orders;Username=orders;Password=..."
 ```
 
-The credentials committed in `appsettings.Development.json` and `deploy/docker-compose.yml` (`lab`/`lab`) target a local container only. Never commit real credentials; use environment variables, user secrets (`dotnet user-secrets`) or your platform's secret store.
+Les identifiants versionnés dans `appsettings.Development.json` et `deploy/docker-compose.yml` (`lab`/`lab`) ne visent qu'un conteneur local. Ne versionnez jamais de vrais identifiants ; utilisez des variables d'environnement, les user secrets (`dotnet user-secrets`) ou le coffre de secrets de votre plateforme.
 
-## Environment-specific behavior
+## Comportement selon l'environnement
 
-| Behavior | Development | Other environments |
+| Comportement | Development | Autres environnements |
 | --- | --- | --- |
-| OpenAPI document at `/openapi/v1.json` | Enabled | Disabled |
-| Schema creation (`EnsureCreated`) at startup | Enabled | Disabled |
-| `/health` | Enabled | Enabled |
-| Exception handling and ProblemDetails | Same | Same |
+| Document OpenAPI sur `/openapi/v1.json` | Activé | Désactivé |
+| Création du schéma (`EnsureCreated`) au démarrage | Activée | Désactivée |
+| `/health` | Activé | Activé |
+| Gestion des exceptions et ProblemDetails | Identique | Identique |
 
 ## Ports
 
-| Context | URL |
+| Contexte | URL |
 | --- | --- |
-| `dotnet run` (`http` launch profile) | http://localhost:5080 |
-| Container (`ASPNETCORE_HTTP_PORTS` default) | 8080 |
-| PostgreSQL in Compose | localhost:5432 |
+| `dotnet run` (profil de lancement `http`) | http://localhost:5080 |
+| Conteneur (`ASPNETCORE_HTTP_PORTS` par défaut) | 8080 |
+| PostgreSQL dans Compose | localhost:5432 |
 
 ## Docker
 
 ### Image
 
-[`src/Lab.Api/Dockerfile`](../src/Lab.Api/Dockerfile) is a multi-stage build: the `sdk:10.0` stage publishes in Release, the final `aspnet:10.0` stage contains only the published output and runs as the non-root `$APP_UID` user on port 8080. Build from the repository root:
+[`src/Lab.Api/Dockerfile`](../src/Lab.Api/Dockerfile) est un build multi-étapes : l'étape `sdk:10.0` publie en Release, l'étape finale `aspnet:10.0` ne contient que la sortie publiée et tourne avec l'utilisateur non root `$APP_UID` sur le port 8080. À construire depuis la racine du dépôt :
 
 ```bash
 docker build -f src/Lab.Api/Dockerfile -t lab-api .
 ```
 
-[`.dockerignore`](../.dockerignore) keeps build outputs and local files out of the build context.
+[`.dockerignore`](../.dockerignore) exclut du contexte de build les sorties de compilation et les fichiers locaux.
 
 ### Compose
 
-[`deploy/docker-compose.yml`](../deploy/docker-compose.yml) defines:
+[`deploy/docker-compose.yml`](../deploy/docker-compose.yml) définit :
 
 | Service | Image | Notes |
 | --- | --- | --- |
-| `db` | `postgres:17-alpine` | Database `lab`, user `lab`; data in the `db-data` volume; `pg_isready` health check |
-| `api` | Built from the Dockerfile | Waits for `db` to be healthy; `Development` environment; port 8080 |
+| `db` | `postgres:17-alpine` | Base `lab`, utilisateur `lab` ; données dans le volume `db-data` ; health check `pg_isready` |
+| `api` | Construite depuis le Dockerfile | Attend que `db` soit en bonne santé ; environnement `Development` ; port 8080 |
 
 ```bash
-docker compose -f deploy/docker-compose.yml up --build      # API + database
-docker compose -f deploy/docker-compose.yml up -d db        # database only
-docker compose -f deploy/docker-compose.yml down -v         # stop and delete data
+docker compose -f deploy/docker-compose.yml up --build      # API + base
+docker compose -f deploy/docker-compose.yml up -d db        # base seule
+docker compose -f deploy/docker-compose.yml down -v         # arrêter et supprimer les données
 ```
 
-## Build settings
+## Réglages de build
 
-[`Directory.Build.props`](../Directory.Build.props) applies to every project:
+[`Directory.Build.props`](../Directory.Build.props) s'applique à tous les projets :
 
-| Property | Value |
+| Propriété | Valeur |
 | --- | --- |
 | `TargetFramework` | `net10.0` |
 | `LangVersion` | `latest` |
@@ -80,18 +80,18 @@ docker compose -f deploy/docker-compose.yml down -v         # stop and delete da
 | `Deterministic` | `true` |
 | `InvariantGlobalization` | `true` |
 
-[`.editorconfig`](../.editorconfig) defines formatting and analyzer severities. Because warnings are errors, analyzer findings fail the build locally and on CI.
+[`.editorconfig`](../.editorconfig) définit le formatage et la sévérité des analyseurs. Comme les avertissements sont des erreurs, les remarques des analyseurs font échouer le build en local comme en CI.
 
-## Package management
+## Gestion des packages
 
-Versions are managed centrally in [`Directory.Packages.props`](../Directory.Packages.props) ([Central Package Management](https://learn.microsoft.com/nuget/consume-packages/central-package-management)). Project files reference packages without a version:
+Les versions sont gérées de façon centralisée dans [`Directory.Packages.props`](../Directory.Packages.props) ([Central Package Management](https://learn.microsoft.com/nuget/consume-packages/central-package-management)). Les fichiers de projet référencent les packages sans version :
 
 ```xml
 <PackageReference Include="FluentValidation" />
 ```
 
-To add a package, declare its `PackageVersion` in the matching group of `Directory.Packages.props`, then reference it from the project. [Dependabot](../.github/dependabot.yml) proposes grouped NuGet updates weekly and GitHub Actions updates monthly.
+Pour ajouter un package, déclarez son `PackageVersion` dans le groupe correspondant de `Directory.Packages.props`, puis référencez-le depuis le projet. [Dependabot](../.github/dependabot.yml) propose des mises à jour NuGet groupées chaque semaine et des mises à jour GitHub Actions chaque mois.
 
 ## SDK
 
-[`global.json`](../global.json) pins the SDK to `10.0.100` with `rollForward: latestFeature`, and selects Microsoft.Testing.Platform as the `dotnet test` runner.
+[`global.json`](../global.json) fixe le SDK à `10.0.100` avec `rollForward: latestFeature`, et choisit Microsoft.Testing.Platform comme runner de `dotnet test`.

@@ -1,44 +1,44 @@
-# Getting started
+# Démarrage
 
-**English** | [Français](fr/getting-started.md)
+**Français** | [English](en/getting-started.md)
 
-## Requirements
+## Prérequis
 
-| Tool | Version | Used for |
+| Outil | Version | Utilisé pour |
 | --- | --- | --- |
-| .NET SDK | 10.0.100 or later feature band (see [`global.json`](../global.json)) | Build, run, test |
-| Docker | Any recent Docker Engine or Docker Desktop | PostgreSQL for local runs, Testcontainers in integration tests, container image |
-| `dotnet-ef` (optional) | 10.x | Creating EF Core migrations: `dotnet tool install --global dotnet-ef` |
+| SDK .NET | 10.0.100 ou une feature band plus récente (voir [`global.json`](../global.json)) | Build, exécution, tests |
+| Docker | Docker Engine ou Docker Desktop récent | PostgreSQL en local, Testcontainers dans les tests d'intégration, image conteneur |
+| `dotnet-ef` (facultatif) | 10.x | Création des migrations EF Core : `dotnet tool install --global dotnet-ef` |
 
-## Create a solution
+## Créer une solution
 
-### From the NuGet template (recommended)
+### Depuis le template NuGet (recommandé)
 
 ```bash
 dotnet new install Yatt.Templates
 dotnet new yatt-clean -o Contoso.Orders
 ```
 
-The value of `-n` (or of `-o` when `-n` is omitted) replaces the `Lab.` prefix in the solution file, project names, folder names and namespaces. Characters other than letters, digits, `_` and `.` are replaced with `_`.
+La valeur de `-n` (ou de `-o` si `-n` est absent) remplace le préfixe `Lab.` dans le fichier de solution, les noms de projets, les noms de dossiers et les namespaces. Les caractères autres que les lettres, les chiffres, `_` et `.` sont remplacés par `_`.
 
-| Command | Purpose |
+| Commande | Rôle |
 | --- | --- |
-| `dotnet new update` | Update installed templates to their latest published version |
-| `dotnet new uninstall Yatt.Templates` | Remove the template package |
+| `dotnet new update` | Met à jour les templates installés vers leur dernière version publiée |
+| `dotnet new uninstall Yatt.Templates` | Désinstalle le package de templates |
 
-### From the GitHub template repository
+### Depuis le dépôt template GitHub
 
-Use **Use this template** on GitHub, clone the new repository, then rename the solution:
+Utilisez **Use this template** sur GitHub, clonez le nouveau dépôt, puis renommez la solution :
 
 ```bash
 ./scripts/rename.sh ContosoOrders
 ```
 
-The script requires a PascalCase name without dots. It rewrites `Lab.<Layer>` references in tracked files and renames the projects, folders and solution with `git mv`. The NuGet template is the preferred path because it supports dotted names and leaves no script in the generated repository.
+Le script exige un nom en PascalCase sans point. Il réécrit les références `Lab.<Couche>` dans les fichiers suivis et renomme les projets, dossiers et la solution avec `git mv`. Le template NuGet reste la voie recommandée : il accepte les noms avec des points et ne laisse aucun script dans le dépôt généré.
 
-## Run locally
+## Lancer en local
 
-### Everything in containers
+### Tout en conteneurs
 
 ```bash
 docker compose -f deploy/docker-compose.yml up --build
@@ -47,23 +47,23 @@ docker compose -f deploy/docker-compose.yml up --build
 | Endpoint | URL |
 | --- | --- |
 | API | http://localhost:8080 |
-| OpenAPI document | http://localhost:8080/openapi/v1.json |
+| Document OpenAPI | http://localhost:8080/openapi/v1.json |
 | Health check | http://localhost:8080/health |
 
-The API container runs with `ASPNETCORE_ENVIRONMENT=Development`, so the OpenAPI document is exposed and the database schema is created at startup.
+Le conteneur de l'API tourne avec `ASPNETCORE_ENVIRONMENT=Development` : le document OpenAPI est exposé et le schéma de la base est créé au démarrage.
 
-### API on the host, database in Docker
+### API sur la machine, base dans Docker
 
 ```bash
 docker compose -f deploy/docker-compose.yml up -d db
 dotnet run --project src/Lab.Api
 ```
 
-The `http` launch profile listens on http://localhost:5080 and uses the connection string from `appsettings.Development.json`, which matches the Compose database.
+Le profil de lancement `http` écoute sur http://localhost:5080 et utilise la chaîne de connexion de `appsettings.Development.json`, qui correspond à la base Compose.
 
-### Try the endpoints
+### Essayer les endpoints
 
-[`src/Lab.Api/Lab.Api.http`](../src/Lab.Api/Lab.Api.http) contains requests for every sample scenario (201, 400, 404, 409, health). It runs in Visual Studio, Rider and VS Code (REST Client).
+[`src/Lab.Api/Lab.Api.http`](../src/Lab.Api/Lab.Api.http) contient une requête pour chaque scénario d'exemple (201, 400, 404, 409, santé). Il fonctionne dans Visual Studio, Rider et VS Code (REST Client).
 
 ```bash
 curl -i -X POST http://localhost:5080/items \
@@ -71,10 +71,10 @@ curl -i -X POST http://localhost:5080/items \
   -d '{ "title": "First item" }'
 ```
 
-## First steps on a new solution
+## Premières étapes sur une nouvelle solution
 
-1. **Replace the sample aggregate.** `Item` and its `CreateItem` / `GetItem` use cases exist to show every convention end to end. Rename or replace them with your first aggregate, following [Adding a feature](adding-a-feature.md). Remove the matching tests and requests.
-2. **Switch to migrations.** In Development the schema is created with `EnsureCreated` so the sample runs without setup. Once your model is in place, add the first migration and remove the `EnsureDatabaseCreatedAsync` call from `Program.cs`. See [Persistence › Migrations](persistence.md#migrations).
-3. **Review the configuration.** Credentials in `appsettings.Development.json` and `deploy/docker-compose.yml` are for local use only. Provide real connection strings through environment variables or a secret store. See [Configuration](configuration.md).
-4. **Adjust the README** to describe your service, and record significant design decisions as ADRs in [`docs/adr`](adr/README.md).
-5. **Translate user-facing messages** if needed. Validation and error messages in the sample are written in French; replace them with your product's language.
+1. **Remplacer l'agrégat d'exemple.** `Item` et ses cas d'utilisation `CreateItem` / `GetItem` existent pour montrer chaque convention de bout en bout. Renommez-les ou remplacez-les par votre premier agrégat en suivant [Ajouter une feature](adding-a-feature.md). Supprimez les tests et requêtes correspondants.
+2. **Passer aux migrations.** En Development, le schéma est créé avec `EnsureCreated` pour que l'exemple tourne sans configuration. Une fois votre modèle en place, ajoutez la première migration et retirez l'appel à `EnsureDatabaseCreatedAsync` de `Program.cs`. Voir [Persistance › Migrations](persistence.md#migrations).
+3. **Revoir la configuration.** Les identifiants de `appsettings.Development.json` et `deploy/docker-compose.yml` ne servent qu'en local. Fournissez les vraies chaînes de connexion par variables d'environnement ou par un coffre de secrets. Voir [Configuration](configuration.md).
+4. **Adapter le README** pour décrire votre service, et documenter les décisions de conception importantes sous forme d'ADR dans [`docs/adr`](adr/README.md).
+5. **Adapter les messages destinés aux utilisateurs** si besoin. Les messages de validation et d'erreur de l'exemple sont en français ; remplacez-les par la langue de votre produit.
