@@ -5,21 +5,17 @@ namespace Lab.UnitTests.Fakes;
 
 /// <summary>
 /// Faux dépôt en mémoire : remplace l'infrastructure sans toucher ni au domaine ni aux cas d'utilisation.
+/// Comme le vrai dépôt, il n'enregistre rien lui-même : il est exposé par <see cref="FakeUnitOfWork"/>.
 /// </summary>
 internal sealed class InMemoryItemRepository : IItemRepository
 {
-    public List<Item> Items { get; } = [];
-
-    public int SaveCount { get; private set; }
+    public List<Item> All { get; } = [];
 
     public Task<Item?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
-        Task.FromResult(Items.SingleOrDefault(item => item.Id == id));
+        Task.FromResult(All.SingleOrDefault(item => item.Id == id));
 
-    public void Add(Item item) => Items.Add(item);
+    public Task<bool> ExistsWithTitleAsync(string title, CancellationToken cancellationToken) =>
+        Task.FromResult(All.Exists(item => item.Title == title));
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken)
-    {
-        SaveCount++;
-        return Task.CompletedTask;
-    }
+    public void Add(Item item) => All.Add(item);
 }

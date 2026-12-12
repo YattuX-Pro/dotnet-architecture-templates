@@ -3,7 +3,7 @@ using Lab.Domain.Exceptions;
 namespace Lab.Domain.Items.Entities;
 
 /// <summary>
-/// Entité d'exemple. Remplacez-la par le premier agrégat de votre lab
+/// Entité d'exemple. Remplacez-la par le premier agrégat de votre solution
 /// (Project, Ticket, Order...) en gardant le même principe : l'état ne change
 /// que par des méthodes qui vérifient les règles métier.
 /// </summary>

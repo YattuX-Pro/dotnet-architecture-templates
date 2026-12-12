@@ -6,8 +6,8 @@ namespace Lab.Infrastructure.Persistence.Initializers;
 public static class DatabaseInitializer
 {
     /// <summary>
-    /// Crée le schéma au démarrage, en développement uniquement. Dans chaque lab, remplacez cet appel
-    /// par la première migration EF Core (voir docs/adr/0001-socle-commun-des-labs.md).
+    /// Crée le schéma au démarrage, en développement uniquement. Dans une solution générée, remplacez cet appel
+    /// par la première migration EF Core (voir docs/persistence.md).
     /// </summary>
     public static async Task EnsureDatabaseCreatedAsync(this IServiceProvider services)
     {

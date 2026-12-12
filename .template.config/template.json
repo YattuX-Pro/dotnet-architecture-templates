@@ -9,7 +9,7 @@
   ],
   "identity": "Yatt.Templates.CleanArchitecture",
   "name": "Yatt Clean Architecture (.NET 10)",
-  "description": "API .NET 10 en Clean Architecture (Domain, Application, Infrastructure, Api) avec tests unitaires, d'architecture et d'intégration, Docker et CI GitHub Actions.",
+  "description": ".NET 10 Minimal API with Clean Architecture (Domain, Application, Infrastructure, Api), in-house mediator, ProblemDetails, EF Core + PostgreSQL, unit/architecture/integration tests, Docker and GitHub Actions CI.",
   "shortName": "yatt-clean",
   "tags": {
     "language": "C#",
@@ -23,7 +23,7 @@
       "valueTransform": "safePrefix",
       "replaces": "Lab.",
       "fileRename": "Lab.",
-      "description": "Remplace le préfixe « Lab. » (projets, namespaces, solution) par le nom choisi avec -n ou -o."
+      "description": "Replaces the \"Lab.\" prefix (projects, namespaces, solution) with the name given by -n or -o."
     }
   },
   "forms": {

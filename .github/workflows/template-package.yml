@@ -4,7 +4,7 @@ name: Package NuGet
 # puis le publie sur nuget.org quand on pousse un tag vX.Y.Z (ex. v1.0.0).
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     tags: ["v*.*.*"]
   pull_request:
 

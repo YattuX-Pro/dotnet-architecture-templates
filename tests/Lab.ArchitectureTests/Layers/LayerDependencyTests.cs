@@ -17,7 +17,7 @@ public sealed class LayerDependencyTests
     {
         var result = Types.InAssembly(typeof(DomainException).Assembly)
             .ShouldNot()
-            .HaveDependencyOnAny(ApplicationNs, InfrastructureNs, ApiNs, "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Mapster")
+            .HaveDependencyOnAny(ApplicationNs, InfrastructureNs, ApiNs, "Microsoft.EntityFrameworkCore", "Microsoft.AspNetCore", "Mapster", "FluentValidation")
             .GetResult();
 
         result.IsSuccessful.ShouldBeTrue(result.FailingTypesMessage());
