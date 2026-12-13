@@ -1,0 +1,66 @@
+@api = http://localhost:5080
+
+# Jeton d'écriture pour les deux modules, à créer une fois puis coller ici :
+#   dotnet user-jwts create --project src/Lab.Api --scope catalog:write --scope orders:write
+@token = collez-le-jeton-ici
+
+### Santé : le processus répond
+GET {{api}}/health/live
+
+### Santé : prête à servir (bases des modules joignables)
+GET {{api}}/health/ready
+
+### Catalog : créer un article (scope catalog:write)
+# @name createItem
+POST {{api}}/catalog/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Premier article" }
+
+### Catalog : lire l'article (orderedQuantity augmente après chaque commande, à terme)
+GET {{api}}/catalog/items/{{createItem.response.body.$.id}}
+
+### Catalog : lister les articles, page par page (public)
+GET {{api}}/catalog/items?page=1&pageSize=20
+
+### Catalog : sans jeton (401 ProblemDetails)
+POST {{api}}/catalog/items
+Content-Type: application/json
+
+{ "title": "Sans jeton" }
+
+### Catalog : entrée invalide (400 ProblemDetails)
+POST {{api}}/catalog/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "" }
+
+### Catalog : titre déjà utilisé (409 ProblemDetails)
+POST {{api}}/catalog/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Premier article" }
+
+### Orders : commander l'article créé (Orders interroge Catalog par son contrat, puis publie OrderPlaced)
+# @name placeOrder
+POST {{api}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "itemId": "{{createItem.response.body.$.id}}", "quantity": 2 }
+
+### Orders : lire la commande
+GET {{api}}/orders/{{placeOrder.response.body.$.id}}
+
+### Orders : article inconnu (400 ProblemDetails)
+POST {{api}}/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "itemId": "0190a000-0000-7000-8000-000000000001", "quantity": 1 }
+
+### Orders : commande introuvable (404 ProblemDetails)
+GET {{api}}/orders/0190a000-0000-7000-8000-000000000001

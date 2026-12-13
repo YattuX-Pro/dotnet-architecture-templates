@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Lab.Domain/Lab.Domain.csproj" />
+    <Project Path="src/Lab.Application/Lab.Application.csproj" />
+    <Project Path="src/Lab.Infrastructure/Lab.Infrastructure.csproj" />
+    <Project Path="src/Lab.Identity/Lab.Identity.csproj" />
+    <Project Path="src/Lab.Api/Lab.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Lab.UnitTests/Lab.UnitTests.csproj" />
+    <Project Path="tests/Lab.ArchitectureTests/Lab.ArchitectureTests.csproj" />
+    <Project Path="tests/Lab.IntegrationTests/Lab.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

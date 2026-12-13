@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- API publique du module Catalog pour les autres modules. Aucune dépendance : seulement des interfaces et des DTO. -->
+</Project>

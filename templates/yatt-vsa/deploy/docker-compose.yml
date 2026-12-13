@@ -1,0 +1,59 @@
+# Démo en une commande : docker compose -f deploy/docker-compose.yml up --build
+# Identifiants de développement local uniquement, jamais utilisés hors de votre machine.
+#
+#   API                     http://localhost:8080
+#   Tableau de bord OTel    http://localhost:18888   (traces, métriques et logs de l'API)
+name: lab
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: lab
+      POSTGRES_USER: lab
+      POSTGRES_PASSWORD: lab
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lab -d lab"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Reçoit la télémétrie OTLP de l'API et l'affiche. En production, remplacez-le par votre outil
+  # (Grafana, Datadog, Azure Monitor...) : seule la variable OTEL_EXPORTER_OTLP_ENDPOINT change.
+  dashboard:
+    image: mcr.microsoft.com/dotnet/aspire-dashboard:13.6
+    environment:
+      DOTNET_DASHBOARD_UNSECURED_ALLOW_ANONYMOUS: "true"
+    ports:
+      - "18888:18888"   # interface web
+      - "4317:18889"    # réception OTLP (gRPC), pour une API lancée avec dotnet run
+
+  api:
+    build:
+      context: ..
+      dockerfile: src/Lab.Api/Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Database: "Host=db;Port=5432;Database=lab;Username=lab;Password=lab"
+      OTEL_EXPORTER_OTLP_ENDPOINT: "http://dashboard:18889"
+      OTEL_SERVICE_NAME: "lab-api"
+    # Les jetons créés par « dotnet user-jwts » sont signés avec une clé rangée dans vos secrets utilisateur.
+    # On les monte en lecture seule pour que l'API du conteneur accepte ces jetons (voir docs/security.md).
+    # « root » sert uniquement à lire ce dossier de votre machine : ne reprenez pas ce réglage hors démo.
+    user: root
+    volumes:
+      - ${USER_SECRETS_DIR:-~/.microsoft/usersecrets}:/root/.microsoft/usersecrets:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      dashboard:
+        condition: service_started
+
+volumes:
+  db-data:

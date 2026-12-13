@@ -1,169 +1,112 @@
-# .NET Clean Architecture Template
+# Yatt.Templates
 
 **Français** | [English](README.en.md)
 
-[![CI](https://github.com/YattuX-Pro/dotnet-clean-architecture-template/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YattuX-Pro/dotnet-clean-architecture-template/actions/workflows/ci.yml)
-[![Template package](https://github.com/YattuX-Pro/dotnet-clean-architecture-template/actions/workflows/template-package.yml/badge.svg?branch=main)](https://github.com/YattuX-Pro/dotnet-clean-architecture-template/actions/workflows/template-package.yml)
+[![CI](https://github.com/YattuX-Pro/dotnet-architecture-templates/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/YattuX-Pro/dotnet-architecture-templates/actions/workflows/ci.yml)
+[![Package NuGet](https://github.com/YattuX-Pro/dotnet-architecture-templates/actions/workflows/template-package.yml/badge.svg?branch=main)](https://github.com/YattuX-Pro/dotnet-architecture-templates/actions/workflows/template-package.yml)
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/download/dotnet/10.0)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Un template `dotnet new` prêt pour la production, pour construire des API HTTP en .NET 10 avec la Clean Architecture, des cas d'utilisation de type CQRS, un médiateur sans dépendance externe et des règles d'architecture vérifiées automatiquement.
+Des templates `dotnet new` prêts pour la production, pour démarrer un service .NET 10 dans le style d'architecture de votre choix. Un seul package NuGet, un template par architecture.
 
 ```bash
 dotnet new install Yatt.Templates
-dotnet new yatt-clean -o Contoso.Orders
+dotnet new list yatt
 ```
 
-## Fonctionnalités
+## Templates
 
-- **Clean Architecture** en quatre projets (Domain, Application, Infrastructure, Api), avec une règle de dépendance vérifiée par les tests.
-- **Vertical slices** : chaque cas d'utilisation vit dans `Features/<Feature>/Commands|Queries/<CasDUtilisation>/` avec son message, son handler, son validateur et sa réponse.
-- **Médiateur maison** (`ISender`) avec un pipeline ordonné de behaviors : journalisation structurée et FluentValidation inclus. Aucune dépendance à MediatR.
-- **Contrat d'erreur uniforme** : exceptions typées traduites en `ProblemDetails` RFC 9457 (400, 404, 409, 500), avec `instance` et `traceId` dans chaque réponse.
-- **Unit of Work** sur EF Core et PostgreSQL : les dépôts préparent les modifications, un seul `SaveChangesAsync` par cas d'utilisation, transactions explicites si nécessaire.
-- **Mapster** sans aucune configuration par feature, protégé par un test de convention.
-- **Trois suites de tests** : unitaires, d'architecture (NetArchTest) et d'intégration (WebApplicationFactory + Testcontainers).
-- **Socle d'ingénierie** : Central Package Management, types référence nullables, avertissements traités comme erreurs, derniers analyseurs, Dockerfile, Docker Compose, CI GitHub Actions et Dependabot.
+| Template | Nom court | Pour quoi | Documentation |
+| --- | --- | --- | --- |
+| Clean Architecture | `yatt-clean` | API dont le domaine doit rester isolé de l'infrastructure, en couches (Domain, Application, Infrastructure, Api) avec un projet Identity dédié (ASP.NET Core Identity + JWT) et une règle de dépendance vérifiée par les tests | [templates/yatt-clean](templates/yatt-clean/README.md) |
+| Vertical Slice Architecture | `yatt-vsa` | API organisée par cas d'utilisation : chaque slice regroupe dans son dossier endpoint, message, validateur et handler, un fichier par type, accède directement à EF Core et ne dépend d'aucune autre slice ; sécurité JWT indépendante du fournisseur d'identité | [templates/yatt-vsa](templates/yatt-vsa/README.md) |
+| Monolithe modulaire | `yatt-modulith` | Application découpée en modules indépendants (un projet, un schéma PostgreSQL et des contrats publics par module) dans un seul déploiement, avec des vertical slices dans chaque module (un fichier par type), des événements entre modules (outbox, inbox) et une sécurité JWT indépendante du fournisseur d'identité | [templates/yatt-modulith](templates/yatt-modulith/README.md) |
+
+## Quel template choisir ?
+
+- **`yatt-vsa`** pour la plupart des API : une équipe, des cas d'utilisation indépendants, livrer vite. C'est le point de départ conseillé dans le doute.
+- **`yatt-clean`** quand les règles métier sont riches et doivent durer plus longtemps que les frameworks, ou quand l'API gère elle-même ses comptes utilisateurs.
+- **`yatt-modulith`** quand le produit couvre plusieurs domaines métier, que plusieurs équipes y travaillent, ou que vous pensez extraire des services plus tard.
+
+Le guide [Choisir une architecture](docs/choosing-an-architecture.md) détaille les critères (taille de l'équipe et du projet, compromis, erreurs fréquentes) et explique comment passer d'un template à l'autre quand le projet évolue.
+
+## Ce que chaque template fournit
+
+- Une solution .NET 10 complète et compilable, avec un exemple de bout en bout à remplacer par votre premier cas d'utilisation.
+- Trois suites de tests : unitaires, d'architecture (les règles du style choisi échouent au build si elles sont violées) et d'intégration contre un vrai PostgreSQL (Testcontainers).
+- Un contrat d'erreur uniforme en `ProblemDetails` (RFC 9457).
+- Un socle d'ingénierie : Central Package Management, types référence nullables, avertissements traités comme erreurs, derniers analyseurs.
+- La livraison : Dockerfile multi-étapes, Docker Compose, workflow GitHub Actions et Dependabot.
+- Une documentation de référence en français et en anglais, livrée dans la solution générée.
 
 ## Démarrage rapide
 
 **Prérequis :** [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) et Docker (pour PostgreSQL et les tests d'intégration).
 
 ```bash
-# Installer le template (une fois par machine)
 dotnet new install Yatt.Templates
-
-# Créer une solution ; le nom remplace le préfixe « Lab. » dans les projets, dossiers et namespaces
 dotnet new yatt-clean -o Contoso.Orders
 cd Contoso.Orders
-
-# Lancer l'API et PostgreSQL dans des conteneurs
-docker compose -f deploy/docker-compose.yml up --build
-# API : http://localhost:8080   OpenAPI : /openapi/v1.json   Santé : /health
-```
-
-Pour lancer l'API depuis votre IDE ou la ligne de commande, avec seulement la base dans Docker :
-
-```bash
-docker compose -f deploy/docker-compose.yml up -d db
-dotnet run --project src/Contoso.Orders.Api        # http://localhost:5080
-```
-
-Compiler et tester :
-
-```bash
 dotnet build Contoso.Orders.slnx
 dotnet test --solution Contoso.Orders.slnx
 ```
 
-Des requêtes prêtes à l'emploi se trouvent dans `src/<Nom>.Api/<Nom>.Api.http`. Voir [Démarrage](docs/getting-started.md) pour les premières étapes après la génération (remplacer l'entité d'exemple, ajouter la première migration).
+Le nom passé à `-n` (ou à `-o` si `-n` est absent) remplace le préfixe `Lab.` dans la solution, les projets, les dossiers et les namespaces.
 
-## Architecture
-
-```mermaid
-flowchart LR
-    Api["Api<br/>Minimal APIs, gestionnaires d'exceptions,<br/>OpenAPI, health checks"] --> Application
-    Api --> Infrastructure
-    Infrastructure["Infrastructure<br/>EF Core, PostgreSQL,<br/>Unit of Work, dépôts"] --> Application
-    Application["Application<br/>ISender, pipeline behaviors,<br/>Features (commandes, requêtes)"] --> Domain
-    Infrastructure -.->|"implémente les ports"| Domain
-    Domain["Domain<br/>entités, règles métier,<br/>ports, exceptions — aucun package"]
-```
-
-Une requête arrive sur un endpoint, qui ne connaît que `ISender`. Le sender fait passer le message par le pipeline (`LoggingBehavior` → `ValidationBehavior`), puis par son unique handler. Les handlers travaillent avec les entités du domaine et `IUnitOfWork` ; toute exception qu'ils lèvent est traduite en réponse `ProblemDetails` par la couche Api.
-
-Détails, diagrammes de séquence et règles de dépendance : [docs/architecture.md](docs/architecture.md).
-
-## Structure du projet
-
-```
-├── src/
-│   ├── Lab.Domain/             Entités, règles métier, ports (IUnitOfWork, dépôts), exceptions
-│   ├── Lab.Application/        Médiateur, pipeline behaviors, Features/<Feature>/Commands|Queries
-│   ├── Lab.Infrastructure/     DbContext EF Core, configurations, dépôts, Unit of Work
-│   └── Lab.Api/                Composition root, endpoints, gestionnaires d'exceptions, Dockerfile
-├── tests/
-│   ├── Lab.UnitTests/          Domaine et handlers, faux en mémoire, sans base
-│   ├── Lab.ArchitectureTests/  Dépendances entre couches et conventions de dossiers et de noms
-│   └── Lab.IntegrationTests/   Pipeline HTTP complet contre PostgreSQL (Testcontainers)
-├── deploy/docker-compose.yml   API + PostgreSQL pour l'exécution locale
-├── docs/                       Documentation de référence et ADR
-├── Directory.Build.props       Réglages de build communs
-└── Directory.Packages.props    Versions centralisées des packages
-```
-
-`Lab` est le nom générique du template. Dans une solution générée, il devient le nom passé à `-n`/`-o`.
-
-## Ajouter une feature
-
-Un cas d'utilisation, c'est un dossier. Pour une commande `RenameItem` :
-
-```
-src/Lab.Application/Features/Items/Commands/RenameItem/
-├── RenameItemCommand.cs            record RenameItemCommand(...) : IRequest<RenameItemResponse>
-├── RenameItemCommandHandler.cs     IRequestHandler<RenameItemCommand, RenameItemResponse>
-├── RenameItemCommandValidator.cs   AbstractValidator<RenameItemCommand> (facultatif)
-└── RenameItemResponse.cs           mêmes noms de propriétés que l'entité ; Mapster sans configuration
-```
-
-Ajoutez ensuite un endpoint qui appelle `sender.SendAsync(...)`. Handlers et validateurs sont enregistrés automatiquement, et le pipeline s'applique sans rien brancher. Les tests d'architecture font échouer le build si un type est dans le mauvais dossier, si un message a zéro ou plusieurs handlers, ou si un handler injecte un dépôt au lieu de `IUnitOfWork`.
-
-Guide complet, y compris un nouvel agrégat avec son dépôt : [docs/adding-a-feature.md](docs/adding-a-feature.md).
-
-## Documentation
-
-| Sujet | Description |
+| Commande | Rôle |
 | --- | --- |
-| [Démarrage](docs/getting-started.md) | Installer, générer, lancer, premières étapes sur une nouvelle solution |
-| [Architecture](docs/architecture.md) | Couches, règle de dépendance, parcours d'une requête, conventions de dossiers |
-| [Médiateur et pipeline](docs/mediator-and-pipeline.md) | `ISender`, handlers, behaviors, validation, écrire un nouveau behavior |
-| [Ajouter une feature](docs/adding-a-feature.md) | Pas à pas : commandes, requêtes, validateurs, endpoints, tests |
-| [Gestion des erreurs](docs/error-handling.md) | Types d'exceptions, contrat ProblemDetails, niveaux de log |
-| [Persistance](docs/persistence.md) | Unit of Work, dépôts, configuration EF Core, transactions, migrations |
-| [Tests](docs/testing.md) | Suites de tests, faux, Testcontainers, couverture |
-| [Configuration](docs/configuration.md) | Paramètres, environnements, Docker, build et gestion des packages |
-| [Packaging du template](docs/template-packaging.md) | `template.json`, packaging, test local, publication sur NuGet |
-| [Conventions](docs/conventions.md) | Organisation du code, nommage, branches et commits |
-| [Architecture decision records](docs/adr/README.md) | Pourquoi les grands choix de conception ont été faits (en anglais) |
+| `dotnet new list yatt` | Liste les templates du package installés |
+| `dotnet new update` | Met à jour les templates installés vers leur dernière version publiée |
+| `dotnet new uninstall Yatt.Templates` | Désinstalle le package |
 
-## Stack technique
+## Structure du dépôt
 
-| Domaine | Choix |
-| --- | --- |
-| Runtime | .NET 10, ASP.NET Core Minimal APIs |
-| Persistance | EF Core 10, Npgsql, PostgreSQL 17 |
-| Validation | FluentValidation 12 |
-| Mapping | Mapster 10 |
-| Description de l'API | `Microsoft.AspNetCore.OpenApi` |
-| Tests | xUnit v3 sur Microsoft.Testing.Platform, Shouldly, NetArchTest, Testcontainers |
-| Livraison | Image Docker multi-étapes, Docker Compose, GitHub Actions, Dependabot |
-
-## Tests
-
-```bash
-dotnet test --solution Lab.slnx
+```
+├── templates/
+│   ├── yatt-clean/                 Template Clean Architecture : une solution complète, sa doc et sa CI
+│   │   └── .template.config/       Définition du template pour dotnet new
+│   ├── yatt-vsa/                   Template Vertical Slice Architecture
+│   └── yatt-modulith/              Template monolithe modulaire
+├── pack/
+│   ├── Yatt.Templates.csproj       Projet de packaging : emballe tous les dossiers de templates/
+│   └── README.md                   README affiché sur nuget.org
+├── docs/                           Guide de choix d'architecture, documentation des mainteneurs (packaging, publication), ADR du package
+└── .github/workflows/
+    ├── ci.yml                      Build et tests des sources de chaque template
+    └── template-package.yml        Package, test de fumée de chaque template, publication sur nuget.org
 ```
 
-| Suite | Périmètre | Docker requis |
-| --- | --- | --- |
-| `Lab.UnitTests` | Règles du domaine, handlers, behaviors, sender, conventions de mapping | Non |
-| `Lab.ArchitectureTests` | Dépendances entre couches, conventions de dossiers, règles du médiateur et du Unit of Work | Non |
-| `Lab.IntegrationTests` | Endpoints HTTP, contrat d'erreur, Unit of Work contre un vrai PostgreSQL | Oui, pour les tests basés sur Testcontainers |
-
-Voir [docs/testing.md](docs/testing.md).
+Chaque dossier de `templates/` est une solution autonome : on peut l'ouvrir, la compiler et la tester directement, sous le nom générique `Lab`.
 
 ## Intégration continue
 
 | Workflow | Déclencheur | Rôle |
 | --- | --- | --- |
-| [CI](.github/workflows/ci.yml) | Push sur `main`/`develop`, pull requests | Restore, build (Release), tous les tests avec couverture Cobertura, build de l'image Docker |
-| [Template package](.github/workflows/template-package.yml) | Push, pull requests, tags `v*.*.*` | Package `Yatt.Templates`, génère une solution avec, la compile et la teste, publie sur nuget.org sur les tags |
+| [CI](.github/workflows/ci.yml) | Push sur `main`/`develop`, pull requests | Pour chaque template : restore, build (Release), tous les tests avec couverture, build des images Docker |
+| [Package NuGet](.github/workflows/template-package.yml) | Push, pull requests, tags `v*.*.*` | Package `Yatt.Templates`, génère une solution avec chaque template, vérifie le renommage, la compile et la teste, publie sur nuget.org sur les tags |
 
-Le workflow du template package est exclu des solutions générées ; le workflow CI y est inclus.
+Un nouveau dossier dans `templates/` est pris en compte automatiquement par les deux workflows et par Dependabot.
+
+## Documentation
+
+| Sujet | Description |
+| --- | --- |
+| [Choisir une architecture](docs/choosing-an-architecture.md) | Pourquoi et quand choisir `yatt-vsa`, `yatt-clean` ou `yatt-modulith`, compromis, taille d'équipe, passage de l'un à l'autre |
+| [Packaging et publication](docs/template-packaging.md) | Structure du package, ajout d'un template, test local, CI, publication sur nuget.org |
+| [Architecture decision records](docs/adr/README.md) | Décisions qui concernent le package (en anglais) |
+| [Clean Architecture](templates/yatt-clean/docs/README.md) | Documentation de référence du template `yatt-clean` |
+| [Vertical Slice Architecture](templates/yatt-vsa/docs/README.md) | Documentation de référence du template `yatt-vsa` |
+| [Monolithe modulaire](templates/yatt-modulith/docs/README.md) | Documentation de référence du template `yatt-modulith` |
 
 ## Contribuer
 
 Les contributions sont les bienvenues. Lisez [CONTRIBUTING.md](CONTRIBUTING.md) pour le modèle de branches, les conventions de commit et les vérifications qu'une pull request doit passer.
+
+En participant au projet, vous acceptez de respecter le [code de conduite](CODE_OF_CONDUCT.md) (Contributor Covenant 2.1).
+
+## Sécurité
+
+Ne signalez jamais une faille de sécurité dans une issue publique. Utilisez le signalement privé de GitHub (onglet **Security**, puis **Report a vulnerability**). Les versions prises en charge et le déroulement d'un signalement sont décrits dans [SECURITY.md](SECURITY.md).
 
 ## Licence
 

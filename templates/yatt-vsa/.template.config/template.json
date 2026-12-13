@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Yatt",
+  "classifications": [
+    "Web",
+    "API",
+    "Vertical Slice Architecture",
+    "Solution"
+  ],
+  "identity": "Yatt.Templates.VerticalSlice",
+  "name": "Yatt Vertical Slice Architecture (.NET 10)",
+  "description": ".NET 10 Minimal API with Vertical Slice Architecture: one folder per use case with one file per type (command or query, response, validator, handler, endpoint), in-house mediator, EF Core + PostgreSQL with migrations, JWT authentication independent of the identity provider with permission policies, rate limiting, OpenTelemetry, health probes, ProblemDetails, unit/architecture/integration tests, Docker and GitHub Actions CI.",
+  "shortName": "yatt-vsa",
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "preferNameDirectory": true,
+  "symbols": {
+    "solutionPrefix": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "safePrefix",
+      "replaces": "Lab.",
+      "fileRename": "Lab.",
+      "description": "Replaces the \"Lab.\" prefix (projects, namespaces, solution) with the name given by -n or -o."
+    }
+  },
+  "forms": {
+    "safeName": {
+      "identifier": "replace",
+      "pattern": "[^A-Za-z0-9_.]",
+      "replacement": "_"
+    },
+    "addDot": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "$1."
+    },
+    "safePrefix": {
+      "identifier": "chain",
+      "steps": [
+        "safeName",
+        "addDot"
+      ]
+    }
+  },
+  "sources": [
+    {
+      "exclude": [
+        "**/[Bb]in/**",
+        "**/[Oo]bj/**",
+        ".template.config/**",
+        "**/TestResults/**",
+        "**/*.user",
+        "**/.DS_Store"
+      ]
+    }
+  ],
+  "postActions": [],
+  "groupIdentity": "Yatt.Templates.VerticalSlice",
+  "guids": [
+    "5f0c2a4e-8b1d-4c3e-9a7f-2d6b1e4c8a90"
+  ]
+}

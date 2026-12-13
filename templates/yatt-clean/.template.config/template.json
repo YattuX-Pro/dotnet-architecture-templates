@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Yatt",
+  "classifications": [
+    "Web",
+    "API",
+    "Clean Architecture",
+    "Solution"
+  ],
+  "identity": "Yatt.Templates.CleanArchitecture",
+  "name": "Yatt Clean Architecture (.NET 10)",
+  "description": ".NET 10 Minimal API with Clean Architecture (Domain, Application, Infrastructure, Api), in-house mediator, ProblemDetails, EF Core + PostgreSQL with migrations, ASP.NET Core Identity + JWT authentication in a dedicated Identity project, unit/architecture/integration tests, Docker and GitHub Actions CI.",
+  "shortName": "yatt-clean",
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "preferNameDirectory": true,
+  "symbols": {
+    "solutionPrefix": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "safePrefix",
+      "replaces": "Lab.",
+      "fileRename": "Lab.",
+      "description": "Replaces the \"Lab.\" prefix (projects, namespaces, solution) with the name given by -n or -o."
+    }
+  },
+  "forms": {
+    "safeName": {
+      "identifier": "replace",
+      "pattern": "[^A-Za-z0-9_.]",
+      "replacement": "_"
+    },
+    "addDot": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "$1."
+    },
+    "safePrefix": {
+      "identifier": "chain",
+      "steps": [
+        "safeName",
+        "addDot"
+      ]
+    }
+  },
+  "sources": [
+    {
+      "exclude": [
+        "**/[Bb]in/**",
+        "**/[Oo]bj/**",
+        ".template.config/**",
+        "**/TestResults/**",
+        "**/*.user",
+        "**/.DS_Store"
+      ]
+    }
+  ],
+  "postActions": [],
+  "groupIdentity": "Yatt.Templates.CleanArchitecture",
+  "guids": [
+    "632e1f75-c7ae-4e5c-a9b5-eeb466ad05a9"
+  ]
+}

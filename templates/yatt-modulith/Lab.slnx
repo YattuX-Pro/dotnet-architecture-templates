@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Lab.Api/Lab.Api.csproj" />
+    <Project Path="src/Lab.Shared/Lab.Shared.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Catalog/">
+    <Project Path="src/Modules/Catalog/Lab.Modules.Catalog/Lab.Modules.Catalog.csproj" />
+    <Project Path="src/Modules/Catalog/Lab.Modules.Catalog.Contracts/Lab.Modules.Catalog.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Orders/">
+    <Project Path="src/Modules/Orders/Lab.Modules.Orders/Lab.Modules.Orders.csproj" />
+    <Project Path="src/Modules/Orders/Lab.Modules.Orders.Contracts/Lab.Modules.Orders.Contracts.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Lab.UnitTests/Lab.UnitTests.csproj" />
+    <Project Path="tests/Lab.ArchitectureTests/Lab.ArchitectureTests.csproj" />
+    <Project Path="tests/Lab.IntegrationTests/Lab.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

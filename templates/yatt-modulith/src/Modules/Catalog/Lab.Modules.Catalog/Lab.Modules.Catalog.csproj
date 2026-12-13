@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Lab.Shared\Lab.Shared.csproj" />
+    <ProjectReference Include="..\Lab.Modules.Catalog.Contracts\Lab.Modules.Catalog.Contracts.csproj" />
+    <!-- Les événements publiés par Orders, auxquels Catalog s'abonne. -->
+    <ProjectReference Include="..\..\Orders\Lab.Modules.Orders.Contracts\Lab.Modules.Orders.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lab.UnitTests" />
+    <InternalsVisibleTo Include="Lab.ArchitectureTests" />
+    <InternalsVisibleTo Include="Lab.IntegrationTests" />
+  </ItemGroup>
+</Project>

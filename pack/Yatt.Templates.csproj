@@ -1,19 +1,20 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!--
-    Projet d'emballage uniquement : il ne compile rien, il met le template dans un package NuGet.
+    Projet d'emballage uniquement : il ne compile rien, il met tous les templates de templates/ dans un seul package NuGet.
     dotnet pack pack/Yatt.Templates.csproj -c Release -o artifacts
   -->
   <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
     <PackageType>Template</PackageType>
     <PackageId>Yatt.Templates</PackageId>
     <Version>1.0.0</Version>
     <Title>Yatt Templates</Title>
     <Authors>Yatt</Authors>
-    <Description>dotnet new templates for production-ready .NET 10 services: Clean Architecture Minimal API with an in-house mediator, ProblemDetails, EF Core + PostgreSQL, unit/architecture/integration tests, Docker and GitHub Actions CI. Usage: dotnet new install Yatt.Templates, then dotnet new yatt-clean -o MyService.</Description>
-    <PackageTags>dotnet-new;templates;clean-architecture;aspnetcore;minimal-api;efcore;postgresql</PackageTags>
+    <Description>dotnet new templates for production-ready .NET 10 services, one per architecture style. Each template ships a complete solution with tests, Docker and GitHub Actions CI. Usage: dotnet new install Yatt.Templates, then dotnet new yatt-clean -o MyService.</Description>
+    <PackageTags>dotnet-new;templates;architecture;clean-architecture;vertical-slice-architecture;modular-monolith;aspnetcore;minimal-api;efcore;postgresql</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
-    <PackageProjectUrl>https://github.com/YattuX-Pro/dotnet-clean-architecture-template</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/YattuX-Pro/dotnet-clean-architecture-template</RepositoryUrl>
+    <PackageProjectUrl>https://github.com/YattuX-Pro/dotnet-architecture-templates</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/YattuX-Pro/dotnet-architecture-templates</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageReadmeFile>README.md</PackageReadmeFile>
 
@@ -29,21 +30,12 @@
   </PropertyGroup>
 
   <!--
-    Un package, plusieurs templates : chaque template a son propre dossier dans content/,
-    avec son .template.config/template.json et un nom court différent.
-      content/yatt-clean/          dotnet new yatt-clean -o TaskFlow     (la racine de ce dépôt)
-      content/yatt-modulith/       dotnet new yatt-modulith -o Shop      (à venir : templates/yatt-modulith/)
-      content/yatt-microservices/  dotnet new yatt-microservices -o Orders (à venir : templates/yatt-microservices/)
+    Un package, plusieurs templates : chaque dossier templates/<nom court>/ devient content/<nom court>/,
+    avec son propre .template.config/template.json (identity et shortName distincts).
   -->
   <ItemGroup>
-    <!-- yatt-clean : tout le dépôt, sauf ce qui ne doit pas être copié dans un nouveau projet. -->
-    <Content Include="..\**\*"
-             Exclude="..\.git\**;..\.vs\**;..\.idea\**;..\.vscode\**;..\artifacts\**;..\pack\**;..\templates\**;..\scripts\rename.sh;..\.github\workflows\template-package.yml;..\**\bin\**;..\**\obj\**;..\**\TestResults\**;..\**\*.user;..\**\.DS_Store"
-             PackagePath="content\yatt-clean" />
-
-    <!-- Les autres templates : chaque dossier templates/<nom court>/ devient content/<nom court>/. -->
     <Content Include="..\templates\**\*"
-             Exclude="..\templates\**\bin\**;..\templates\**\obj\**;..\templates\**\TestResults\**;..\templates\**\*.user;..\templates\**\.DS_Store"
+             Exclude="..\templates\**\bin\**;..\templates\**\obj\**;..\templates\**\TestResults\**;..\templates\**\.vs\**;..\templates\**\.idea\**;..\templates\**\.vscode\**;..\templates\**\*.user;..\templates\**\.DS_Store"
              PackagePath="content" />
 
     <None Include="README.md" Pack="true" PackagePath="\" />

@@ -1,0 +1,65 @@
+{
+  "$schema": "http://json.schemastore.org/template",
+  "author": "Yatt",
+  "classifications": [
+    "Web",
+    "API",
+    "Modular Monolith",
+    "Solution"
+  ],
+  "identity": "Yatt.Templates.ModularMonolith",
+  "name": "Yatt Modular Monolith (.NET 10)",
+  "description": ".NET 10 modular monolith: one host, independent modules (own project, own PostgreSQL schema and migrations, internal by default), synchronous calls through Contracts, integration events through a transactional outbox and idempotent inbox, vertical slices inside each module (one file per type), JWT authentication independent of the identity provider with per-module permission policies, rate limiting, OpenTelemetry, health probes, ProblemDetails, unit/architecture/integration tests, Docker and GitHub Actions CI.",
+  "shortName": "yatt-modulith",
+  "tags": {
+    "language": "C#",
+    "type": "solution"
+  },
+  "preferNameDirectory": true,
+  "symbols": {
+    "solutionPrefix": {
+      "type": "derived",
+      "valueSource": "name",
+      "valueTransform": "safePrefix",
+      "replaces": "Lab.",
+      "fileRename": "Lab.",
+      "description": "Replaces the \"Lab.\" prefix (projects, namespaces, solution) with the name given by -n or -o."
+    }
+  },
+  "forms": {
+    "safeName": {
+      "identifier": "replace",
+      "pattern": "[^A-Za-z0-9_.]",
+      "replacement": "_"
+    },
+    "addDot": {
+      "identifier": "replace",
+      "pattern": "^(.*)$",
+      "replacement": "$1."
+    },
+    "safePrefix": {
+      "identifier": "chain",
+      "steps": [
+        "safeName",
+        "addDot"
+      ]
+    }
+  },
+  "sources": [
+    {
+      "exclude": [
+        "**/[Bb]in/**",
+        "**/[Oo]bj/**",
+        ".template.config/**",
+        "**/TestResults/**",
+        "**/*.user",
+        "**/.DS_Store"
+      ]
+    }
+  ],
+  "postActions": [],
+  "groupIdentity": "Yatt.Templates.ModularMonolith",
+  "guids": [
+    "7a3e9c1d-2b4f-4e8a-b6d0-9f1c3a5e7b24"
+  ]
+}

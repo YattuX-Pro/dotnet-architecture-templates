@@ -1,0 +1,44 @@
+@api = http://localhost:5080
+
+# Jeton d'écriture, à créer une fois puis coller ici :
+#   dotnet user-jwts create --project src/Lab.Api --scope items:write
+@token = collez-le-jeton-ici
+
+### Santé : le processus répond
+GET {{api}}/health/live
+
+### Santé : prête à servir (base de données joignable)
+GET {{api}}/health/ready
+
+### Créer un élément (jeton avec le scope items:write)
+POST {{api}}/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Premier élément" }
+
+### Sans jeton : 401 ProblemDetails
+POST {{api}}/items
+Content-Type: application/json
+
+{ "title": "Sans jeton" }
+
+### Entrée invalide : 400 ProblemDetails
+POST {{api}}/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "" }
+
+### Titre déjà utilisé : 409 ProblemDetails (lancez « Créer un élément » deux fois)
+POST {{api}}/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Premier élément" }
+
+### Lister les éléments, page par page (public)
+GET {{api}}/items?page=1&pageSize=20
+
+### Élément introuvable : 404 ProblemDetails
+GET {{api}}/items/0190a000-0000-7000-8000-000000000001

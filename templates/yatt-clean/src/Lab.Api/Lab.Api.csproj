@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <!-- Coffre de secrets local (dotnet user-secrets) : la clé de signature des JWT y est rangée en développement.
+         Cet identifiant est régénéré pour chaque solution créée avec le template. -->
+    <UserSecretsId>632e1f75-c7ae-4e5c-a9b5-eeb466ad05a9</UserSecretsId>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lab.Application\Lab.Application.csproj" />
+    <ProjectReference Include="..\Lab.Infrastructure\Lab.Infrastructure.csproj" />
+    <ProjectReference Include="..\Lab.Identity\Lab.Identity.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

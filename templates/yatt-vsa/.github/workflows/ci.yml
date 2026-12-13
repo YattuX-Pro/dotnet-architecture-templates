@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore Lab.slnx
+
+      - name: Build
+        run: dotnet build Lab.slnx --no-restore -c Release
+
+      # Les tests d'intégration lancent PostgreSQL avec Testcontainers : Docker est déjà présent sur ubuntu-latest.
+      - name: Test
+        run: dotnet test --solution Lab.slnx --no-build -c Release --coverage --coverage-output-format cobertura --results-directory TestResults
+
+      - name: Upload coverage
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage
+          path: "**/TestResults/**/*.cobertura.xml"
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build API image
+        run: docker build -f src/Lab.Api/Dockerfile -t lab-api:ci .

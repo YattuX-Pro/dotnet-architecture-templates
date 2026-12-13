@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Lab.Shared\Lab.Shared.csproj" />
+    <!-- Un module ne référence que les Contracts des autres modules, jamais leur implémentation. -->
+    <ProjectReference Include="..\..\Catalog\Lab.Modules.Catalog.Contracts\Lab.Modules.Catalog.Contracts.csproj" />
+    <!-- Ses propres Contracts : les événements qu'il publie. -->
+    <ProjectReference Include="..\Lab.Modules.Orders.Contracts\Lab.Modules.Orders.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lab.UnitTests" />
+    <InternalsVisibleTo Include="Lab.ArchitectureTests" />
+    <InternalsVisibleTo Include="Lab.IntegrationTests" />
+  </ItemGroup>
+</Project>
