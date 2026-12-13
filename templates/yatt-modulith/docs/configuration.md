@@ -15,6 +15,8 @@ L'API utilise la chaîne de configuration standard d'ASP.NET Core : `appsettings
 | `Authentication:Schemes:Bearer:Authority` | En production | Variables d'environnement | Fournisseur d'identité qui émet les jetons. Voir [Sécurité](security.md) |
 | `Authentication:Schemes:Bearer:ValidIssuer` | Oui | `appsettings.Development.json` (`dotnet-user-jwts`) | Émetteur attendu dans les jetons |
 | `Authentication:Schemes:Bearer:ValidAudiences` | Oui | `appsettings.Development.json` (`http://localhost:5080`) | Audiences acceptées |
+| `Authentication:Claims:UserId` | Oui | `appsettings.json` (`sub`) | Claim du jeton qui porte l'identifiant stable de l'utilisateur. Voir [Changer de serveur d'authentification](security.md#changer-de-serveur-dauthentification) |
+| `Authentication:Claims:Permissions` | Oui | `appsettings.json` (`scope`, `scp`) | Claims du jeton qui accordent les permissions (liste, tableau JSON ou chemin `claim.propriété`). Vérifié au démarrage |
 | `Cors:AllowedOrigins` | Non | `appsettings.json` (vide) / `.Development.json` | Origines navigateur autorisées |
 | `RateLimiting:PermitLimit` | Non | `appsettings.json` (`100`) | Requêtes par client et par fenêtre, entre 1 et 100 000 |
 | `RateLimiting:WindowSeconds` | Non | `appsettings.json` (`60`) | Durée de la fenêtre, entre 1 et 3 600 |

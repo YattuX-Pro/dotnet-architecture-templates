@@ -121,4 +121,5 @@ Les tests d'architecture font échouer le build si une règle est violée :
 | Le validateur est dans la slice de son message | `SliceStructureTests` |
 | Les endpoints passent par `ISender`, jamais directement par un handler | `SliceStructureTests` |
 | Chaque type technique est dans le dossier de son rôle sous `Common/` | `FolderConventionTests` |
+| Seul `Common/Security` connaît les jetons, les claims et l'authentification ; slices et domaine ne lisent pas `HttpContext` | `SecurityConventionTests` |
 | Un type par fichier, et le fichier porte le nom du type, slices comprises (`src/` et `tests/`, hors migrations) | `OneTypePerFileTests` |

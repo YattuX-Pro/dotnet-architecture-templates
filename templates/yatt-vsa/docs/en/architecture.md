@@ -121,4 +121,5 @@ The architecture tests fail the build when a rule is broken:
 | The validator lives in the slice of its message | `SliceStructureTests` |
 | Endpoints go through `ISender`, never directly to a handler | `SliceStructureTests` |
 | Each technical type lives in the folder of its role under `Common/` | `FolderConventionTests` |
+| Only `Common/Security` knows tokens, claims and authentication; slices and the domain do not read `HttpContext` | `SecurityConventionTests` |
 | One type per file, named after the type, slices included (`src/` and `tests/`, migrations excepted) | `OneTypePerFileTests` |

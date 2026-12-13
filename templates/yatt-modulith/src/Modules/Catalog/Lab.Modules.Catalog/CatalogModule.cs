@@ -23,7 +23,7 @@ public static class CatalogModule
         services.AddModuleDatabase<CatalogDbContext>(configuration, Schema);
         services.AddModuleComponents(typeof(CatalogModule).Assembly);
         services.AddScoped<ICatalogApi, CatalogApi>();
-        services.AddAuthorizationBuilder().AddScopePolicy(CatalogPermissions.Write);
+        services.AddPermissionPolicies(CatalogPermissions.Write);
         return services;
     }
 }

@@ -99,7 +99,7 @@ app.MapPost("/orders", async (PlaceOrderCommand command, ISender sender, Cancell
     .ProducesProblem(StatusCodes.Status400BadRequest);
 ```
 
-1. **A module permission**: `RequireAuthorization(<Name>Permissions.Write)`. The [`EndpointSecurityConventionTests`](../../tests/Lab.IntegrationTests/Security/EndpointSecurityConventionTests.cs) test fails when a `POST`, `PUT`, `PATCH` or `DELETE` endpoint requires no authorization. A new permission is declared in `<Name>Permissions` and registered in `Add<Name>Module()` with `AddScopePolicy`. See [Security](security.md).
+1. **A module permission**: `RequireAuthorization(<Name>Permissions.Write)`. The [`EndpointSecurityConventionTests`](../../tests/Lab.IntegrationTests/Security/EndpointSecurityConventionTests.cs) test fails when a `POST`, `PUT`, `PATCH` or `DELETE` endpoint requires no authorization. A new permission is declared in `<Name>Permissions` and registered in `Add<Name>Module()` with `AddPermissionPolicies`. See [Security](security.md).
 2. **Error responses**: `ProducesValidationProblem()`, `ProducesProblem(404)`, `ProducesProblem(409)` as needed, so the OpenAPI document describes them.
 3. **Uniqueness in the database**: when a value must be unique, add a unique index and map `DbUpdateException.IsUniqueViolation()` to `ConflictException`. See [Persistence › Writes](persistence.md#writes).
 
@@ -131,7 +131,7 @@ The effect arrives shortly after the response (eventual consistency), once even 
 Example: a `Shipping` module.
 
 1. **Projects**: create `src/Modules/Shipping/Lab.Modules.Shipping/Lab.Modules.Shipping.csproj` modeled on `Lab.Modules.Orders.csproj` (reference to `Lab.Shared`, `FrameworkReference` to `Microsoft.AspNetCore.App`, `InternalsVisibleTo` for the three test projects). Create `Lab.Modules.Shipping.Contracts` only when another module needs it.
-2. **Entry point**: `ShippingModule.cs`, the only public type, with `public const string Schema = "shipping";` and `AddShippingModule()` calling `AddModuleDatabase<ShippingDbContext>(configuration, Schema)`, `AddModuleComponents(typeof(ShippingModule).Assembly)` and `AddAuthorizationBuilder().AddScopePolicy(ShippingPermissions.Write)`.
+2. **Entry point**: `ShippingModule.cs`, the only public type, with `public const string Schema = "shipping";` and `AddShippingModule()` calling `AddModuleDatabase<ShippingDbContext>(configuration, Schema)`, `AddModuleComponents(typeof(ShippingModule).Assembly)` and `AddPermissionPolicies(ShippingPermissions.Write)`.
 3. **Permissions**: `ShippingPermissions.cs` (internal) with `public const string Write = "shipping:write";`.
 4. **Data**: `Persistence/ShippingDbContext.cs` (internal) with `modelBuilder.HasDefaultSchema(ShippingModule.Schema)` and `modelBuilder.ApplyIntegrationEventTables()`, and its configurations in `Persistence/Configurations/`.
 5. **Domain and slices**: `Domain/` for entities, `Features/<UseCase>/` for use cases.

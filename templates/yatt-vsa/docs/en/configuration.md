@@ -15,6 +15,8 @@ The API uses the standard ASP.NET Core configuration stack: `appsettings.json`, 
 | `Authentication:Schemes:Bearer:Authority` | In production | Environment variables | Identity provider that issues tokens. See [Security](security.md) |
 | `Authentication:Schemes:Bearer:ValidIssuer` | Yes | `appsettings.Development.json` (`dotnet-user-jwts`) | Expected token issuer |
 | `Authentication:Schemes:Bearer:ValidAudiences` | Yes | `appsettings.Development.json` (`http://localhost:5080`) | Accepted audiences |
+| `Authentication:Claims:UserId` | Yes | `appsettings.json` (`sub`) | Token claim holding the user's stable identifier. See [Switching authentication servers](security.md#switching-authentication-servers) |
+| `Authentication:Claims:Permissions` | Yes | `appsettings.json` (`scope`, `scp`) | Token claims that grant permissions (list, JSON array or `claim.property` path). Validated at startup |
 | `Cors:AllowedOrigins` | No | `appsettings.json` (empty) / `.Development.json` | Allowed browser origins |
 | `RateLimiting:PermitLimit` | No | `appsettings.json` (`100`) | Requests per client and window, from 1 to 100,000 |
 | `RateLimiting:WindowSeconds` | No | `appsettings.json` (`60`) | Window length, from 1 to 3,600 |

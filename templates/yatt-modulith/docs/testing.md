@@ -22,7 +22,7 @@ Rangés comme le code : `Shared/` pour le noyau, `Modules/<Nom>/` pour chaque mo
 - **Enregistrement des modules** ([`ModuleServiceCollectionExtensionsTests`](../tests/Lab.UnitTests/Shared/Modules/ModuleServiceCollectionExtensionsTests.cs)) : `AddModuleComponents()` trouve les handlers, validateurs et endpoints internes d'un module, et seulement les siens.
 - **Behaviors** : `LoggingBehavior` avec un faux logger, `ValidationBehavior` avec un vrai validateur.
 - **Événements** : [`OutboxMessageTests`](../tests/Lab.UnitTests/Shared/Events/OutboxMessageTests.cs) (états d'un message, troncature de l'erreur), [`IntegrationEventTypeRegistryTests`](../tests/Lab.UnitTests/Shared/Events/IntegrationEventTypeRegistryTests.cs) (résolution d'un type à partir de son nom).
-- **Sécurité et pagination** : [`HasScopeTests`](../tests/Lab.UnitTests/Shared/Security/HasScopeTests.cs), [`PagedResponseTests`](../tests/Lab.UnitTests/Shared/Pagination/PagedResponseTests.cs).
+- **Sécurité et pagination** : [`PermissionPoliciesTests`](../tests/Lab.UnitTests/Shared/Security/PermissionPoliciesTests.cs), [`ClaimsMappingTransformationTests`](../tests/Lab.UnitTests/Api/Security/ClaimsMappingTransformationTests.cs), [`PagedResponseTests`](../tests/Lab.UnitTests/Shared/Pagination/PagedResponseTests.cs).
 - **Entités et validateurs** : `ItemTests` (dont `RecordOrder`), `CreateItemValidatorTests`, `ListItemsValidatorTests`, `OrderTests`, `PlaceOrderValidatorTests`.
 
 Les handlers utilisent EF Core directement ; ils sont couverts par les tests d'intégration.
