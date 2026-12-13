@@ -53,6 +53,15 @@ public sealed class ErrorResponseTests(ErrorApiFactory factory) : IClassFixture<
     }
 
     [Fact]
+    public async Task UnauthorizedException_renvoie_401()
+    {
+        var problem = await GetProblemAsync(new UnauthorizedException("Adresse e-mail ou mot de passe incorrect."), HttpStatusCode.Unauthorized);
+
+        problem.GetProperty("title").GetString().ShouldBe("Non authentifié");
+        problem.GetProperty("detail").GetString().ShouldBe("Adresse e-mail ou mot de passe incorrect.");
+    }
+
+    [Fact]
     public async Task Une_exception_inattendue_renvoie_500_sans_aucun_detail_technique()
     {
         var exception = new InvalidOperationException("Connexion refusée : Password=secret123");
