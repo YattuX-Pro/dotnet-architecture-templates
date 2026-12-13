@@ -12,7 +12,8 @@ namespace Lab.Application.Behaviors;
 /// <remarks>
 /// Une requête invalide (<see cref="ValidationException"/>, levée par ValidationBehavior) ou une règle
 /// métier non respectée (<see cref="DomainException"/>) sont des erreurs du client (400), comme un
-/// élément introuvable (<see cref="NotFoundException"/>, 404) ou un conflit (<see cref="ConflictException"/>, 409) :
+/// élément introuvable (<see cref="NotFoundException"/>, 404), un conflit (<see cref="ConflictException"/>, 409)
+/// ou des identifiants refusés (<see cref="UnauthorizedException"/>, 401) :
 /// on les note en avertissement. Toute autre exception est une vraie panne : on la note en erreur.
 /// Dans les deux cas l'exception continue son chemin (l'API la transforme en réponse HTTP).
 /// </remarks>
@@ -57,7 +58,7 @@ public sealed class LoggingBehavior<TRequest, TResponse>(
                 exception.Message);
             throw;
         }
-        catch (Exception exception) when (exception is NotFoundException or ConflictException)
+        catch (Exception exception) when (exception is NotFoundException or ConflictException or UnauthorizedException)
         {
             logger.LogWarning(
                 exception,

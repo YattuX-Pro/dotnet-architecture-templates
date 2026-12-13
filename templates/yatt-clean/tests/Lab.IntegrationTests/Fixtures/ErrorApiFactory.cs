@@ -19,6 +19,8 @@ public sealed class ErrorApiFactory : WebApplicationFactory<Program>
         builder.UseEnvironment("Production");
         // Jamais ouverte : le ThrowingSender répond avant tout accès à la base.
         builder.UseSetting("ConnectionStrings:Database", "Host=localhost;Database=inutilisee");
+        // Obligatoire au démarrage (ValidateOnStart), même si aucun jeton n'est émis ici.
+        builder.UseSetting("Jwt:SigningKey", ApiFactory.SigningKey);
     }
 
     /// <summary>Un client HTTP dont chaque appel à un endpoint lève <paramref name="exception"/>.</summary>

@@ -14,6 +14,7 @@ Les exceptions du domaine se trouvent dans [`Lab.Domain/Exceptions`](../src/Lab.
 | `DomainException` | Entités | Un invariant métier n'est pas respecté | 400 |
 | `NotFoundException(resourceName, key)` | Handlers | La ressource demandée n'existe pas | 404 |
 | `ConflictException` | Handlers | La demande entre en conflit avec l'état actuel (par exemple un titre en double) | 409 |
+| `UnauthorizedException` | Handlers | Identifiants refusés, ou appelant non authentifié | 401 |
 | Toute autre exception | N'importe où | Une panne inattendue | 500 |
 
 Règles :
@@ -45,6 +46,7 @@ flowchart LR
 | [`DomainExceptionHandler`](../src/Lab.Api/ExceptionHandlers/DomainExceptionHandler.cs) | `DomainException` |
 | [`NotFoundExceptionHandler`](../src/Lab.Api/ExceptionHandlers/NotFoundExceptionHandler.cs) | `NotFoundException` |
 | [`ConflictExceptionHandler`](../src/Lab.Api/ExceptionHandlers/ConflictExceptionHandler.cs) | `ConflictException` |
+| [`UnauthorizedExceptionHandler`](../src/Lab.Api/ExceptionHandlers/UnauthorizedExceptionHandler.cs) | `UnauthorizedException` |
 | [`UnhandledExceptionHandler`](../src/Lab.Api/ExceptionHandlers/UnhandledExceptionHandler.cs) | Tout le reste ; doit rester en dernier |
 
 `UnhandledExceptionHandler` journalise l'exception au niveau Error avec la méthode, le chemin et le trace id, et renvoie un message générique. Il ne transmet volontairement pas l'exception au service ProblemDetails : aucun message ni aucune pile d'appel ne peut atteindre le client, quel que soit l'environnement.

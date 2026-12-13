@@ -11,12 +11,15 @@ La solution suit la Clean Architecture : les règles métier sont au centre et t
 | `Lab.Domain` | Entités et leurs invariants, ports de persistance (`IUnitOfWork`, `I<Entité>Repository`), exceptions du domaine | Rien | Aucun |
 | `Lab.Application` | Cas d'utilisation (commandes et requêtes), médiateur, pipeline behaviors, validateurs, DTO de réponse | Domain | FluentValidation, Mapster, `Microsoft.Extensions.*.Abstractions` |
 | `Lab.Infrastructure` | `DbContext` EF Core, configurations des entités, implémentations des dépôts et du Unit of Work, health check | Application, Domain | EF Core, Npgsql |
-| `Lab.Api` | Composition root, endpoints Minimal API, gestionnaires d'exceptions, OpenAPI, image conteneur | Application, Infrastructure | `Microsoft.AspNetCore.OpenApi`, EF Core Design |
+| `Lab.Identity` | Comptes ASP.NET Core Identity, `AppIdentityDbContext` (schéma `identity`) et ses migrations, émission des JWT ; implémente `IIdentityService` et `ITokenService` | Application | ASP.NET Core Identity EF Core, Npgsql, `Microsoft.IdentityModel.JsonWebTokens` |
+| `Lab.Api` | Composition root, endpoints Minimal API, gestionnaires d'exceptions, validation des JWT, `ICurrentUser`, OpenAPI, image conteneur | Application, Infrastructure, Identity | `Microsoft.AspNetCore.OpenApi`, JwtBearer, EF Core Design |
 
 ```mermaid
 flowchart LR
     Api["Lab.Api"] --> Application
     Api --> Infrastructure
+    Api --> Identity
+    Identity["Lab.Identity"] --> Application
     Infrastructure["Lab.Infrastructure"] --> Application
     Application["Lab.Application"] --> Domain
     Infrastructure -.->|"implémente IUnitOfWork, IItemRepository"| Domain
@@ -29,7 +32,9 @@ Ces règles sont vérifiées par [`LayerDependencyTests`](../tests/Lab.Architect
 
 - **Domain** ne référence aucune autre couche ni aucun framework : ni EF Core, ni ASP.NET Core, ni Mapster, ni FluentValidation.
 - **Application** ne référence ni Infrastructure, ni Api, ni EF Core, ni ASP.NET Core.
-- **Infrastructure** ne référence pas Api.
+- **Application** ne référence pas non plus Identity ni ASP.NET Core Identity : elle ne voit que ses ports `IIdentityService`, `ITokenService` et `ICurrentUser`.
+- **Infrastructure** ne référence ni Identity ni Api.
+- **Identity** ne référence ni Infrastructure, ni Api, ni Domain. Voir [Authentification](authentication.md).
 
 Les ports sont déclarés dans le Domain et implémentés dans l'Infrastructure (inversion de dépendance). La couche Application ne voit jamais de types EF Core.
 

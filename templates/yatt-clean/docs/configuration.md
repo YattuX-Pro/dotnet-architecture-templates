@@ -9,9 +9,12 @@ L'API utilise la chaîne de configuration standard d'ASP.NET Core : `appsettings
 | Clé | Obligatoire | Source par défaut | Description |
 | --- | --- | --- | --- |
 | `ConnectionStrings:Database` | Oui | `appsettings.Development.json` (local uniquement) | Chaîne de connexion Npgsql. Le démarrage échoue avec `InvalidOperationException` si elle est absente. |
+| `Jwt:SigningKey` | Oui | Aucune : user secrets en local, variable d'environnement ou coffre ailleurs | Clé HMAC des JWT, au moins 32 octets. Le démarrage échoue si elle manque. Voir [Authentification](authentication.md#configuration). |
+| `Jwt:Issuer`, `Jwt:Audience` | Oui | `appsettings.json` (`lab-api`) | Émetteur et destinataire des jetons |
+| `Jwt:AccessTokenLifetime` | Non | `appsettings.json` (`00:15:00`) | Durée de vie d'un jeton |
 | `Logging:LogLevel:*` | Non | `appsettings.json` | `Information` par défaut, `Warning` pour `Microsoft.AspNetCore` |
 | `AllowedHosts` | Non | `appsettings.json` | `*` |
-| `ASPNETCORE_ENVIRONMENT` | Non | Profil de lancement / Compose | `Development` active OpenAPI et la création du schéma |
+| `ASPNETCORE_ENVIRONMENT` | Non | Profil de lancement / Compose | `Development` active OpenAPI et l'application des migrations |
 
 Les variables d'environnement utilisent `__` comme séparateur de section :
 
@@ -26,7 +29,8 @@ Les identifiants versionnés dans `appsettings.Development.json` et `deploy/dock
 | Comportement | Development | Autres environnements |
 | --- | --- | --- |
 | Document OpenAPI sur `/openapi/v1.json` | Activé | Désactivé |
-| Création du schéma (`EnsureCreated`) au démarrage | Activée | Désactivée |
+| Application des migrations EF Core au démarrage | Activée | Désactivée |
+| User secrets (`Jwt:SigningKey`) | Lus | Ignorés |
 | `/health` | Activé | Activé |
 | Gestion des exceptions et ProblemDetails | Identique | Identique |
 
@@ -57,7 +61,7 @@ docker build -f src/Lab.Api/Dockerfile -t lab-api .
 | Service | Image | Notes |
 | --- | --- | --- |
 | `db` | `postgres:17-alpine` | Base `lab`, utilisateur `lab` ; données dans le volume `db-data` ; health check `pg_isready` |
-| `api` | Construite depuis le Dockerfile | Attend que `db` soit en bonne santé ; environnement `Development` ; port 8080 |
+| `api` | Construite depuis le Dockerfile | Attend que `db` soit en bonne santé ; environnement `Development` ; clé JWT de démonstration ; port 8080 |
 
 ```bash
 docker compose -f deploy/docker-compose.yml up --build      # API + base

@@ -13,10 +13,12 @@ dotnet new yatt-clean -o Contoso.Orders
 
 ## Features
 
-- **Clean Architecture** in four projects (Domain, Application, Infrastructure, Api), with the dependency rule enforced by tests.
+- **Clean Architecture** in five projects (Domain, Application, Infrastructure, Identity, Api), with the dependency rule enforced by tests.
+- **Authentication**: ASP.NET Core Identity accounts in a dedicated `Identity` project (`identity` PostgreSQL schema), JWTs, `/auth/register`, `/auth/login`, `/auth/me` endpoints, `ICurrentUser` for handlers, lockout after 5 failures.
 - **Vertical slices**: each use case lives in `Features/<Feature>/Commands|Queries/<UseCase>/` with its message, handler, validator and response.
 - **In-house mediator** (`ISender`) with an ordered pipeline of behaviors: structured logging and FluentValidation out of the box. No MediatR dependency.
-- **Consistent error contract**: typed exceptions mapped to RFC 9457 `ProblemDetails` (400, 404, 409, 500) with `instance` and `traceId` on every response.
+- **Consistent error contract**: typed exceptions mapped to RFC 9457 `ProblemDetails` (400, 401, 404, 409, 500) with `instance` and `traceId` on every response.
+- **EF Core migrations** for each `DbContext`, applied at startup in Development, with a test that fails when the model changes without a migration.
 - **Unit of Work** over EF Core and PostgreSQL: repositories stage changes, one `SaveChangesAsync` per use case, explicit transactions when needed.
 - **Mapster** with zero per-feature configuration, guarded by a convention test.
 - **Three test suites**: unit, architecture (NetArchTest) and integration (WebApplicationFactory + Testcontainers).
@@ -43,6 +45,7 @@ Run the API from your IDE or the CLI instead, with only the database in Docker:
 
 ```bash
 docker compose -f deploy/docker-compose.yml up -d db
+dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/Contoso.Orders.Api   # once
 dotnet run --project src/Contoso.Orders.Api        # http://localhost:5080
 ```
 
@@ -53,7 +56,7 @@ dotnet build Contoso.Orders.slnx
 dotnet test --solution Contoso.Orders.slnx
 ```
 
-Ready-made requests are in `src/<Name>.Api/<Name>.Api.http`. See [Getting started](docs/en/getting-started.md) for the first steps after generation (replacing the sample entity, adding the first migration).
+Ready-made requests are in `src/<Name>.Api/<Name>.Api.http`. See [Getting started](docs/en/getting-started.md) for the first steps after generation (replacing the sample entity, recreating the initial migration).
 
 ## Architecture
 
@@ -61,6 +64,8 @@ Ready-made requests are in `src/<Name>.Api/<Name>.Api.http`. See [Getting starte
 flowchart LR
     Api["Api<br/>Minimal APIs, exception handlers,<br/>OpenAPI, health checks"] --> Application
     Api --> Infrastructure
+    Api --> Identity
+    Identity["Identity<br/>ASP.NET Core Identity,<br/>JWT issuing"] --> Application
     Infrastructure["Infrastructure<br/>EF Core, PostgreSQL,<br/>Unit of Work, repositories"] --> Application
     Application["Application<br/>ISender, pipeline behaviors,<br/>Features (commands, queries)"] --> Domain
     Infrastructure -.->|"implements ports"| Domain
@@ -77,7 +82,8 @@ Details, sequence diagrams and the dependency rules: [docs/en/architecture.md](d
 ├── src/
 │   ├── Lab.Domain/             Entities, business rules, ports (IUnitOfWork, repositories), exceptions
 │   ├── Lab.Application/        Mediator, pipeline behaviors, Features/<Feature>/Commands|Queries
-│   ├── Lab.Infrastructure/     EF Core DbContext, configurations, repositories, Unit of Work
+│   ├── Lab.Infrastructure/     EF Core DbContext, configurations, repositories, Unit of Work, migrations
+│   ├── Lab.Identity/           ASP.NET Core Identity, IdentityDbContext and its migrations, JWTs
 │   └── Lab.Api/                Composition root, endpoints, exception handlers, Dockerfile
 ├── tests/
 │   ├── Lab.UnitTests/          Domain and handlers, in-memory fakes, no database
@@ -116,6 +122,7 @@ Full walkthrough, including a new aggregate with its repository: [docs/en/adding
 | [Mediator and pipeline](docs/en/mediator-and-pipeline.md) | `ISender`, handlers, behaviors, validation, writing a new behavior |
 | [Adding a feature](docs/en/adding-a-feature.md) | Step-by-step: commands, queries, validators, endpoints, tests |
 | [Error handling](docs/en/error-handling.md) | Exception types, ProblemDetails contract, logging levels |
+| [Authentication](docs/en/authentication.md) | Accounts, JWTs, `/auth` endpoints, signing key, protecting an endpoint |
 | [Persistence](docs/en/persistence.md) | Unit of Work, repositories, EF Core configuration, transactions, migrations |
 | [Testing](docs/en/testing.md) | Test suites, fakes, Testcontainers, coverage |
 | [Configuration](docs/en/configuration.md) | Settings, environments, Docker, build and package management |
@@ -130,6 +137,7 @@ Full walkthrough, including a new aggregate with its repository: [docs/en/adding
 | Persistence | EF Core 10, Npgsql, PostgreSQL 17 |
 | Validation | FluentValidation 12 |
 | Mapping | Mapster 10 |
+| Authentication | ASP.NET Core Identity, JWT Bearer |
 | API description | `Microsoft.AspNetCore.OpenApi` |
 | Testing | xUnit v3 on Microsoft.Testing.Platform, Shouldly, NetArchTest, Testcontainers |
 | Delivery | Docker multi-stage image, Docker Compose, GitHub Actions, Dependabot |

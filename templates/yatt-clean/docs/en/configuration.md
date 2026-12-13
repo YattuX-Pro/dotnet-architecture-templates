@@ -9,9 +9,12 @@ The API uses the standard ASP.NET Core configuration stack: `appsettings.json`, 
 | Key | Required | Default source | Description |
 | --- | --- | --- | --- |
 | `ConnectionStrings:Database` | Yes | `appsettings.Development.json` (local only) | Npgsql connection string. Startup fails with `InvalidOperationException` if missing. |
+| `Jwt:SigningKey` | Yes | None: user secrets locally, environment variable or secret store elsewhere | JWT HMAC key, at least 32 bytes. Startup fails when it is missing. See [Authentication](authentication.md#configuration). |
+| `Jwt:Issuer`, `Jwt:Audience` | Yes | `appsettings.json` (`lab-api`) | Token issuer and audience |
+| `Jwt:AccessTokenLifetime` | No | `appsettings.json` (`00:15:00`) | Token lifetime |
 | `Logging:LogLevel:*` | No | `appsettings.json` | `Information` by default, `Warning` for `Microsoft.AspNetCore` |
 | `AllowedHosts` | No | `appsettings.json` | `*` |
-| `ASPNETCORE_ENVIRONMENT` | No | Launch profile / Compose | `Development` enables OpenAPI and schema creation |
+| `ASPNETCORE_ENVIRONMENT` | No | Launch profile / Compose | `Development` enables OpenAPI and applying migrations |
 
 Environment variables use `__` as the section separator:
 
@@ -26,7 +29,8 @@ The credentials committed in `appsettings.Development.json` and `deploy/docker-c
 | Behavior | Development | Other environments |
 | --- | --- | --- |
 | OpenAPI document at `/openapi/v1.json` | Enabled | Disabled |
-| Schema creation (`EnsureCreated`) at startup | Enabled | Disabled |
+| Applying EF Core migrations at startup | Enabled | Disabled |
+| User secrets (`Jwt:SigningKey`) | Read | Ignored |
 | `/health` | Enabled | Enabled |
 | Exception handling and ProblemDetails | Same | Same |
 
@@ -57,7 +61,7 @@ docker build -f src/Lab.Api/Dockerfile -t lab-api .
 | Service | Image | Notes |
 | --- | --- | --- |
 | `db` | `postgres:17-alpine` | Database `lab`, user `lab`; data in the `db-data` volume; `pg_isready` health check |
-| `api` | Built from the Dockerfile | Waits for `db` to be healthy; `Development` environment; port 8080 |
+| `api` | Built from the Dockerfile | Waits for `db` to be healthy; `Development` environment; demo JWT key; port 8080 |
 
 ```bash
 docker compose -f deploy/docker-compose.yml up --build      # API + database

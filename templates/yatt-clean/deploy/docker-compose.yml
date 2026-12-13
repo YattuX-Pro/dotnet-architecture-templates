@@ -26,6 +26,8 @@ services:
     environment:
       ASPNETCORE_ENVIRONMENT: Development
       ConnectionStrings__Database: "Host=db;Port=5432;Database=lab;Username=lab;Password=lab"
+      # Clé de signature des JWT, pour cette démo locale uniquement. Ailleurs : un secret, jamais écrit dans un fichier versionné.
+      Jwt__SigningKey: "cle-de-demo-docker-compose-a-ne-jamais-reutiliser"
     ports:
       - "8080:8080"
     depends_on:

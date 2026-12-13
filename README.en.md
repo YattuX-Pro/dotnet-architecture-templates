@@ -18,7 +18,7 @@ dotnet new list yatt
 
 | Template | Short name | Use it for | Documentation |
 | --- | --- | --- | --- |
-| Clean Architecture | `yatt-clean` | APIs whose domain must stay isolated from infrastructure, in four layers (Domain, Application, Infrastructure, Api) with a dependency rule enforced by tests | [templates/yatt-clean](templates/yatt-clean/README.en.md) |
+| Clean Architecture | `yatt-clean` | APIs whose domain must stay isolated from infrastructure, in layers (Domain, Application, Infrastructure, Api) with a dedicated Identity project (ASP.NET Core Identity + JWT) and a dependency rule enforced by tests | [templates/yatt-clean](templates/yatt-clean/README.en.md) |
 | Vertical Slice Architecture | `yatt-vsa` | APIs organized by use case: each slice groups endpoint, message, validator and handler in one file, uses EF Core directly and depends on no other slice | [templates/yatt-vsa](templates/yatt-vsa/README.en.md) |
 | Modular monolith | `yatt-modulith` | Applications split into independent modules (one project, one PostgreSQL schema and public contracts per module) in a single deployment, with vertical slices inside each module | [templates/yatt-modulith](templates/yatt-modulith/README.en.md) |
 
