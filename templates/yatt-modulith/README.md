@@ -19,9 +19,10 @@ dotnet new yatt-modulith -o Contoso.Shop
 - **Vertical slices dans chaque module** : le dossier `Features/<Cas>/` regroupe endpoint, message, validateur, handler et réponse, un fichier par type, découverts automatiquement.
 - **Événements entre modules** : `Orders` publie `OrderPlacedIntegrationEvent`, `Catalog` y réagit. Outbox transactionnel (aucun événement perdu), inbox idempotent (aucun doublon traité), nouvelles tentatives et traçage de bout en bout.
 - **Noyau partagé** : médiateur maison (`ISender`) avec journalisation et validation, contrat d'erreur `ProblemDetails` RFC 9457 commun à tous les modules.
-- **Sécurité par défaut** : jetons JWT vérifiés (`dotnet user-jwts` en local), autorisation par scope déclarée par chaque module (`catalog:write`, `orders:write`), limitation de débit avec 429 ProblemDetails, CORS fermé sauf origines listées.
+- **Sécurité par défaut** : jetons JWT vérifiés (`dotnet user-jwts` en local), autorisation par permission déclarée par chaque module (`catalog:write`, `orders:write`), utilisateur courant via `ICurrentUser`, limitation de débit avec 429 ProblemDetails, CORS fermé sauf origines listées.
+- **Indépendant du serveur d'authentification** : toute la sécurité est dans l'hôte (`Lab.Api/Security`) ; les modules ne voient que `ICurrentUser` et leurs noms de permissions. Keycloak, Entra ID, Auth0, Okta ou tout serveur OpenID Connect se branchent par configuration (`Authentication:Claims`), sans changer le code.
 - **Observabilité** : traces, métriques et logs OpenTelemetry exportés en OTLP, logs JSON en production, sondes `/health/live` et `/health/ready` séparées.
-- **Frontières vérifiées** : les tests d'architecture font échouer le build si un module référence l'implémentation d'un autre, expose un type public ou partage un schéma.
+- **Frontières vérifiées** : les tests d'architecture font échouer le build si un module référence l'implémentation d'un autre, expose un type public, partage un schéma ou lit lui-même les jetons. Un type par fichier, partout.
 - **Trois suites de tests** : unitaires, d'architecture et d'intégration (WebApplicationFactory + Testcontainers).
 - **Socle d'ingénierie** : Central Package Management, types référence nullables, avertissements traités comme erreurs, Dockerfile, Docker Compose, CI GitHub Actions et Dependabot.
 
@@ -73,7 +74,7 @@ Détails : [docs/architecture.md](docs/architecture.md).
 ├── src/
 │   ├── Lab.Api/                            Hôte : Program.cs, exceptions, sécurité, limitation de débit, observabilité
 │   ├── Lab.Shared/                         Noyau : médiateur, behaviors, endpoints, exceptions, persistance,
-│   │                                       outbox et inbox, pagination, base des modules
+│   │                                       outbox et inbox, pagination, contrat de sécurité (ICurrentUser), base des modules
 │   └── Modules/
 │       ├── Catalog/
 │       │   ├── Lab.Modules.Catalog/            Slices, Domain, CatalogDbContext et migrations, contrat, abonnements
@@ -83,7 +84,7 @@ Détails : [docs/architecture.md](docs/architecture.md).
 │           └── Lab.Modules.Orders.Contracts/   OrderPlacedIntegrationEvent
 ├── tests/
 │   ├── Lab.UnitTests/                      Noyau, entités et validateurs des modules
-│   ├── Lab.ArchitectureTests/              Frontières des modules, schémas, slices
+│   ├── Lab.ArchitectureTests/              Frontières des modules, schémas, slices, un type par fichier, sécurité
 │   └── Lab.IntegrationTests/               Modules de bout en bout contre PostgreSQL (Testcontainers),
 │                                           événements, sécurité, santé, migrations
 ├── deploy/docker-compose.yml               API + PostgreSQL + tableau de bord OpenTelemetry
@@ -110,7 +111,7 @@ Guide complet : [docs/adding-a-feature.md](docs/adding-a-feature.md).
 | [Ajouter une feature](docs/adding-a-feature.md) | Nouvelle slice, appel à un autre module, nouveau module |
 | [Persistance](docs/persistence.md) | Un `DbContext` et un schéma par module, pagination, migrations par module |
 | [Événements entre modules](docs/integration-events.md) | Outbox, inbox, cohérence à terme, nouvelles tentatives |
-| [Sécurité](docs/security.md) | Jetons JWT, scopes par module, limitation de débit, CORS |
+| [Sécurité](docs/security.md) | Jetons JWT, permissions par module, changer de serveur d'authentification, limitation de débit, CORS |
 | [Observabilité](docs/observability.md) | OpenTelemetry, logs structurés, sondes de santé |
 | [Gestion des erreurs](docs/error-handling.md) | Types d'exceptions, contrat ProblemDetails |
 | [Tests](docs/testing.md) | Suites de tests, Testcontainers, couverture |
