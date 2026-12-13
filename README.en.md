@@ -20,8 +20,7 @@ dotnet new list yatt
 | --- | --- | --- | --- |
 | Clean Architecture | `yatt-clean` | APIs whose domain must stay isolated from infrastructure, in four layers (Domain, Application, Infrastructure, Api) with a dependency rule enforced by tests | [templates/yatt-clean](templates/yatt-clean/README.en.md) |
 | Vertical Slice Architecture | `yatt-vsa` | APIs organized by use case: each slice groups endpoint, message, validator and handler in one file, uses EF Core directly and depends on no other slice | [templates/yatt-vsa](templates/yatt-vsa/README.en.md) |
-
-A modular monolith template will be added to the same package.
+| Modular monolith | `yatt-modulith` | Applications split into independent modules (one project, one PostgreSQL schema and public contracts per module) in a single deployment, with vertical slices inside each module | [templates/yatt-modulith](templates/yatt-modulith/README.en.md) |
 
 ## What every template provides
 
@@ -58,7 +57,8 @@ The value of `-n` (or of `-o` when `-n` is omitted) replaces the `Lab.` prefix i
 ├── templates/
 │   ├── yatt-clean/                 Clean Architecture template: a complete solution, its docs and CI
 │   │   └── .template.config/       Template definition for dotnet new
-│   └── yatt-vsa/                   Vertical Slice Architecture template
+│   ├── yatt-vsa/                   Vertical Slice Architecture template
+│   └── yatt-modulith/              Modular monolith template
 ├── pack/
 │   ├── Yatt.Templates.csproj       Packaging project: packs every folder under templates/
 │   └── README.md                   README shown on nuget.org
@@ -87,6 +87,7 @@ A new folder under `templates/` is picked up automatically by both workflows and
 | [Architecture decision records](docs/adr/README.md) | Decisions about the package |
 | [Clean Architecture](templates/yatt-clean/docs/en/README.md) | Reference documentation of the `yatt-clean` template |
 | [Vertical Slice Architecture](templates/yatt-vsa/docs/en/README.md) | Reference documentation of the `yatt-vsa` template |
+| [Modular monolith](templates/yatt-modulith/docs/en/README.md) | Reference documentation of the `yatt-modulith` template |
 
 ## Contributing
 

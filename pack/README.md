@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | Clean Architecture API | `yatt-clean` | Minimal API with Domain, Application, Infrastructure and Api layers, an in-house mediator with logging and validation behaviors, ProblemDetails error handling, EF Core and PostgreSQL with a Unit of Work, and unit, architecture and integration tests (Testcontainers). |
 | Vertical Slice Architecture API | `yatt-vsa` | Minimal API organized by use case: each slice holds its endpoint, message, validator and handler in one file and uses EF Core directly. In-house mediator with logging and validation behaviors, ProblemDetails error handling, PostgreSQL, and unit, architecture (slice isolation) and integration tests (Testcontainers). |
+| Modular monolith | `yatt-modulith` | One host composing independent modules (Catalog and Orders in the sample): internal types, vertical slices inside each module, public Contracts projects for inter-module calls, one PostgreSQL schema and DbContext per module, shared kernel with mediator and ProblemDetails, and unit, architecture (module boundaries) and integration tests (Testcontainers). |
 
 Every template generates a complete solution: Central Package Management, nullable reference types, warnings as errors, Dockerfile, Docker Compose, GitHub Actions CI and Dependabot.
 
@@ -19,7 +20,7 @@ dotnet new list yatt
 ## Create a solution
 
 ```bash
-dotnet new yatt-clean -o Contoso.Orders    # or yatt-vsa
+dotnet new yatt-clean -o Contoso.Orders    # or yatt-vsa, yatt-modulith
 cd Contoso.Orders
 dotnet build Contoso.Orders.slnx
 dotnet test --solution Contoso.Orders.slnx
