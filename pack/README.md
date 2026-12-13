@@ -10,6 +10,14 @@
 
 Every template generates a complete solution: Central Package Management, nullable reference types, warnings as errors, Dockerfile, Docker Compose, GitHub Actions CI and Dependabot.
 
+## Which one?
+
+- `yatt-vsa`: most APIs, one team, independent use cases. The recommended starting point.
+- `yatt-clean`: rich, long-lived business rules, or an API that manages its own user accounts.
+- `yatt-modulith`: several business domains or several teams in one deployment, with a path to separate services.
+
+Full guide: [Choosing an architecture](https://github.com/YattuX-Pro/dotnet-architecture-templates/blob/main/docs/en/choosing-an-architecture.md).
+
 ## Install
 
 ```bash

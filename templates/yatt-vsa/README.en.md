@@ -11,6 +11,8 @@ dotnet new install Yatt.Templates
 dotnet new yatt-vsa -o Contoso.Orders
 ```
 
+Not sure this is the right template? The [Choosing an architecture](https://github.com/YattuX-Pro/dotnet-architecture-templates/blob/main/docs/en/choosing-an-architecture.md) guide compares `yatt-clean`, `yatt-vsa` and `yatt-modulith`: when to choose each one, its trade-offs, and how to move from one to another.
+
 ## Features
 
 - **One slice per use case**: the `Features/<Feature>/<UseCase>/` folder holds one file per type: `<UseCase>Command.cs` or `<UseCase>Query.cs`, `<UseCase>Response.cs`, `<UseCase>Validator.cs`, `<UseCase>Handler.cs` and `<UseCase>Endpoint.cs`. Adding a slice changes no other file.
@@ -39,7 +41,7 @@ docker compose -f deploy/docker-compose.yml up --build
 docker compose -f deploy/docker-compose.yml up -d db
 dotnet run --project src/Lab.Api        # http://localhost:5080
 
-# A token for writes (items:write scope)
+# A token for writes (items:write permission)
 dotnet user-jwts create --project src/Lab.Api --scope items:write
 
 # Build and test

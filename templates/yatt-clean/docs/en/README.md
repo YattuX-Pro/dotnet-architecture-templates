@@ -14,4 +14,5 @@
 | [Testing](testing.md) | Unit, architecture and integration suites; fakes; Testcontainers; coverage |
 | [Configuration](configuration.md) | Settings, environments, ports, Docker, build settings, package management |
 | [Conventions](conventions.md) | Code layout, naming, C# style, branching, commits, versioning |
+| [Choosing an architecture](https://github.com/YattuX-Pro/dotnet-architecture-templates/blob/main/docs/en/choosing-an-architecture.md) | When to prefer this template over `yatt-clean`, `yatt-vsa` or `yatt-modulith`, and how to move from one to another (package guide) |
 | [Architecture decision records](../adr/README.md) | Recorded design decisions |

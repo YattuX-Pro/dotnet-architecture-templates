@@ -8,8 +8,8 @@ dotnet test --solution Lab.slnx
 
 | Suite | Scope | Needs Docker |
 | --- | --- | --- |
-| [`Lab.UnitTests`](../../tests/Lab.UnitTests) | Shared kernel (mediator, behaviors, module registration, scopes, paging, outbox), each module's entities and validators | No |
-| [`Lab.ArchitectureTests`](../../tests/Lab.ArchitectureTests) | Module boundaries, schemas, slice structure, one type per file, outbox and inbox, migrations, events | No |
+| [`Lab.UnitTests`](../../tests/Lab.UnitTests) | Shared kernel (mediator, behaviors, module registration, permissions and claims mapping, paging, outbox), each module's entities and validators | No |
+| [`Lab.ArchitectureTests`](../../tests/Lab.ArchitectureTests) | Module boundaries, schemas, slice structure, one type per file, security confined to its folder, outbox and inbox, migrations, events | No |
 | [`Lab.IntegrationTests`](../../tests/Lab.IntegrationTests) | Modules end to end (HTTP, calls between modules, PostgreSQL), events, error contract, security, health, migrations | Yes, for the Testcontainers-based tests |
 
 All three suites use xUnit v3 on Microsoft.Testing.Platform and Shouldly. Module types are `internal`, so each module declares `InternalsVisibleTo` for the three test projects.
@@ -39,7 +39,7 @@ See [Architecture › Enforced rules](architecture.md#enforced-rules). Modules a
 - [`CatalogEndpointsTests`](../../tests/Lab.IntegrationTests/Modules/Catalog/CatalogEndpointsTests.cs): 201, 200, 400, 404, 409; [`ListItemsEndpointTests`](../../tests/Lab.IntegrationTests/Modules/Catalog/ListItemsEndpointTests.cs): paging, public access, capped page size.
 - [`OrdersEndpointsTests`](../../tests/Lab.IntegrationTests/Modules/Orders/OrdersEndpointsTests.cs): ordering an existing item (call to `ICatalogApi`), unknown item, invalid quantity, missing order, and a check that each module has its tables (including outbox, inbox and migrations history) in its own schema.
 - `Events/`: [`OrderPlacedEventTests`](../../tests/Lab.IntegrationTests/Events/OrderPlacedEventTests.cs) (an order increases the item's ordered quantity, the message is marked delivered, a double delivery has a single effect) and [`OutboxRetryTests`](../../tests/Lab.IntegrationTests/Events/OutboxRetryTests.cs) (a failing subscriber: retries up to `MaxAttempts`, error kept).
-- `Security/`: [`AuthorizationTests`](../../tests/Lab.IntegrationTests/Security/AuthorizationTests.cs) (401, 403 with another module's scope, 201), [`EndpointSecurityConventionTests`](../../tests/Lab.IntegrationTests/Security/EndpointSecurityConventionTests.cs) (no write endpoint without authorization), [`RateLimitingTests`](../../tests/Lab.IntegrationTests/Security/RateLimitingTests.cs) (429 and `Retry-After`), [`CorsTests`](../../tests/Lab.IntegrationTests/Security/CorsTests.cs).
+- `Security/`: [`AuthorizationTests`](../../tests/Lab.IntegrationTests/Security/AuthorizationTests.cs) (401, 403 with another module's permission, 201), [`EndpointSecurityConventionTests`](../../tests/Lab.IntegrationTests/Security/EndpointSecurityConventionTests.cs) (no write endpoint without authorization), [`RateLimitingTests`](../../tests/Lab.IntegrationTests/Security/RateLimitingTests.cs) (429 and `Retry-After`), [`CorsTests`](../../tests/Lab.IntegrationTests/Security/CorsTests.cs).
 - [`HealthEndpointsTests`](../../tests/Lab.IntegrationTests/Health/HealthEndpointsTests.cs): `/health/live` and `/health/ready`, with and without a reachable database.
 - `Persistence/`: [`MigrationTests`](../../tests/Lab.IntegrationTests/Persistence/MigrationTests.cs) (for each `DbContext`: migrations applied, no model change without a migration) and [`UniqueTitleTests`](../../tests/Lab.IntegrationTests/Persistence/UniqueTitleTests.cs) (the unique index rejects a duplicate).
 - [`ErrorResponseTests`](../../tests/Lab.IntegrationTests/Errors/ErrorResponseTests.cs): error contract without a database.

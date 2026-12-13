@@ -17,7 +17,7 @@ flowchart TB
         OrdersImpl["Lab.Modules.Orders<br/>slices, Domain, OrdersDbContext (schéma orders)"]
         OrdersContracts["Lab.Modules.Orders.Contracts<br/>OrderPlacedIntegrationEvent"]
     end
-    Shared["Lab.Shared<br/>ISender, behaviors, IEndpoint, exceptions, base des modules,<br/>persistance, outbox et inbox, pagination, scopes"]
+    Shared["Lab.Shared<br/>ISender, behaviors, IEndpoint, exceptions, base des modules,<br/>persistance, outbox et inbox, pagination, permissions"]
     Host --> CatalogImpl
     Host --> OrdersImpl
     CatalogImpl -->|implémente| CatalogContracts
@@ -32,7 +32,7 @@ flowchart TB
 | Projet | Rôle | Peut référencer |
 | --- | --- | --- |
 | `Lab.Api` | Hôte : compose les modules, gère ce qui est commun au HTTP (erreurs, authentification, limitation de débit, CORS, télémétrie, sondes) | `Lab.Shared`, les modules |
-| `Lab.Shared` | Noyau partagé : médiateur, behaviors, endpoints, exceptions, base d'un module et ses migrations, outbox et inbox, pagination, politiques par scope | Aucun projet de la solution |
+| `Lab.Shared` | Noyau partagé : médiateur, behaviors, endpoints, exceptions, base d'un module et ses migrations, outbox et inbox, pagination, permissions (`ICurrentUser`, `AddPermissionPolicies`) | Aucun projet de la solution |
 | `Lab.Modules.<Nom>` | Un module : ses cas d'utilisation, son domaine, ses données | `Lab.Shared`, ses Contracts, les Contracts des autres modules |
 | `Lab.Modules.<Nom>.Contracts` | Ce que le module offre aux autres modules : interfaces, DTO et événements d'intégration | Rien |
 
@@ -42,9 +42,9 @@ flowchart TB
 src/Modules/Catalog/
 ├── Lab.Modules.Catalog/
 │   ├── CatalogModule.cs            Seul type public : AddCatalogModule(), le schéma « catalog », la politique d'écriture
-│   ├── CatalogPermissions.cs       Scopes du module (catalog:write)
+│   ├── CatalogPermissions.cs       Permissions du module (catalog:write)
 │   ├── Features/                   Une slice par cas d'utilisation
-│   │   ├── CreateItem/                 POST /catalog/items (scope catalog:write)
+│   │   ├── CreateItem/                 POST /catalog/items (permission catalog:write)
 │   │   │   ├── CreateItemCommand.cs
 │   │   │   ├── CreateItemResponse.cs
 │   │   │   ├── CreateItemValidator.cs

@@ -11,6 +11,8 @@ dotnet new install Yatt.Templates
 dotnet new yatt-modulith -o Contoso.Shop
 ```
 
+Not sure this is the right template? The [Choosing an architecture](https://github.com/YattuX-Pro/dotnet-architecture-templates/blob/main/docs/en/choosing-an-architecture.md) guide compares `yatt-clean`, `yatt-vsa` and `yatt-modulith`: when to choose each one, its trade-offs, and how to move from one to another.
+
 ## Features
 
 - **Isolated modules**: one project per module, all of whose types are `internal` except its `<Name>Module` entry point.
