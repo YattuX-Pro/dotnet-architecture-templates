@@ -17,6 +17,8 @@ A solution generated from a template belongs to you once it is created: a fix in
 
 Report it privately through GitHub: open the [Security tab](https://github.com/YattuX-Pro/dotnet-architecture-templates/security) of the repository and choose **Report a vulnerability**. Only the maintainer can see the report.
 
+If you cannot use GitHub reporting, email the maintainer at <yattara.pro@gmail.com> (or <fabid.net@gmail.com> if you get no answer), with "Security" in the subject.
+
 Please include:
 
 - the template (`yatt-clean`, `yatt-vsa`, `yatt-modulith`) and the package version;
