@@ -41,5 +41,6 @@ public sealed class GetItemEndpoint : IEndpoint
         app.MapGet("/items/{id:guid}", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await sender.SendAsync(new GetItemQuery(id), cancellationToken)))
             .WithName("GetItem")
-            .WithTags("Items");
+            .WithTags("Items")
+            .ProducesProblem(StatusCodes.Status404NotFound);
 }

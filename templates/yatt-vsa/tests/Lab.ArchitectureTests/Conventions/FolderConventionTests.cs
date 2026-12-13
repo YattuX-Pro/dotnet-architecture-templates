@@ -19,6 +19,7 @@ public sealed class FolderConventionTests
         { "Configuration",     ".Common.Persistence.Configurations" },
         { "Initializer",       ".Common.Persistence.Initializers" },
         { "Sender",            ".Common.Messaging" },
+        { "ModelSnapshot",     ".Common.Persistence.Migrations" },
     };
 
     [Theory]
@@ -59,5 +60,17 @@ public sealed class FolderConventionTests
             .ToList();
 
         offenders.ShouldBeEmpty("Ces comportements doivent être dans Common/Behaviors.");
+    }
+
+    // Les migrations EF Core sont générées (dotnet ef migrations add) : elles vont toutes au même endroit.
+    [Fact]
+    public void Les_migrations_sont_dans_Common_Persistence_Migrations()
+    {
+        var result = Types.InAssembly(Api)
+            .That().Inherit(typeof(Microsoft.EntityFrameworkCore.Migrations.Migration))
+            .Should().ResideInNamespaceEndingWith(".Common.Persistence.Migrations")
+            .GetResult();
+
+        result.IsSuccessful.ShouldBeTrue(result.FailingTypesMessage());
     }
 }

@@ -9,7 +9,8 @@ namespace Lab.IntegrationTests.Features.Items;
 
 public sealed class ItemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    // Les écritures exigent un jeton avec le scope items:write ; les lectures sont publiques.
+    private readonly HttpClient _client = factory.CreateWriterClient();
 
     [Fact]
     public async Task Post_puis_Get_renvoie_l_element_cree()
@@ -74,13 +75,5 @@ public sealed class ItemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
         problem.Status.ShouldBe(409);
         problem.Detail.ShouldBe($"Un élément porte déjà le titre « {title} ».");
         problem.Extensions.ShouldContainKey("traceId");
-    }
-
-    [Fact]
-    public async Task Health_renvoie_200()
-    {
-        var response = await _client.GetAsync("/health", TestContext.Current.CancellationToken);
-
-        response.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 }

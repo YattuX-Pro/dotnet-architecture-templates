@@ -58,5 +58,8 @@
     }
   ],
   "postActions": [],
-  "groupIdentity": "Yatt.Templates.VerticalSlice"
+  "groupIdentity": "Yatt.Templates.VerticalSlice",
+  "guids": [
+    "5f0c2a4e-8b1d-4c3e-9a7f-2d6b1e4c8a90"
+  ]
 }
