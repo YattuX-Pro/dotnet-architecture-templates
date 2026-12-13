@@ -72,7 +72,7 @@ On failure it logs and rethrows. The level depends on whether the failure is the
 | --- | --- | --- |
 | `ValidationException` | Warning, with all validation messages | 400 |
 | `DomainException` | Warning | 400 |
-| `NotFoundException`, `ConflictException` | Warning | 404, 409 |
+| `NotFoundException`, `ConflictException`, `UnauthorizedException` | Warning | 404, 409, 401 |
 | Any other exception | Error | 500 |
 
 It is registered first so that requests rejected by validation are logged too.

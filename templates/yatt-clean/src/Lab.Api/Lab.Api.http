@@ -1,9 +1,47 @@
 @api = http://localhost:5080
+@email = ada@example.com
+@password = Motdepasse1
 
 ### Santé
 GET {{api}}/health
 
-### Créer un élément
+### Créer un compte : 201 (409 la deuxième fois)
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "{{password}}" }
+
+### Mot de passe trop faible : 400 avec les règles non respectées
+POST {{api}}/auth/register
+Content-Type: application/json
+
+{ "email": "autre@example.com", "password": "abc" }
+
+### Se connecter : 200 avec le jeton, réutilisé par les requêtes suivantes
+# @name login
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "{{password}}" }
+
+### Mauvais mot de passe : 401 ProblemDetails (5 de suite verrouillent le compte 15 minutes)
+POST {{api}}/auth/login
+Content-Type: application/json
+
+{ "email": "{{email}}", "password": "Mauvais1motdepasse" }
+
+### Qui suis-je ? (jeton requis)
+GET {{api}}/auth/me
+Authorization: Bearer {{login.response.body.$.accessToken}}
+
+### Créer un élément (jeton requis)
+POST {{api}}/items
+Authorization: Bearer {{login.response.body.$.accessToken}}
+Content-Type: application/json
+
+{ "title": "Premier élément" }
+
+### Sans jeton : 401 ProblemDetails
 POST {{api}}/items
 Content-Type: application/json
 
@@ -11,15 +49,17 @@ Content-Type: application/json
 
 ### Entrée invalide : 400 ProblemDetails
 POST {{api}}/items
+Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 { "title": "" }
 
 ### Titre déjà utilisé : 409 ProblemDetails (lancez « Créer un élément » deux fois)
 POST {{api}}/items
+Authorization: Bearer {{login.response.body.$.accessToken}}
 Content-Type: application/json
 
 { "title": "Premier élément" }
 
-### Élément introuvable : 404 ProblemDetails
+### Élément introuvable : 404 ProblemDetails (lecture ouverte à tous)
 GET {{api}}/items/0190a000-0000-7000-8000-000000000001

@@ -9,6 +9,7 @@
 | [Médiateur et pipeline](mediator-and-pipeline.md) | `ISender`, handlers, `LoggingBehavior`, `ValidationBehavior`, behaviors personnalisés |
 | [Ajouter une feature](adding-a-feature.md) | Nouveau cas d'utilisation sur une feature existante ; nouvelle feature avec son agrégat |
 | [Gestion des erreurs](error-handling.md) | Types d'exceptions, gestionnaires d'exceptions, contrat ProblemDetails |
+| [Authentification](authentication.md) | Comptes ASP.NET Core Identity, JWT, endpoints `/auth`, `ICurrentUser`, clé de signature, protéger un endpoint |
 | [Persistance](persistence.md) | Unit of Work, dépôts, transactions, modèle EF Core, migrations, health check |
 | [Tests](testing.md) | Suites unitaires, d'architecture et d'intégration ; faux ; Testcontainers ; couverture |
 | [Configuration](configuration.md) | Paramètres, environnements, ports, Docker, réglages de build, gestion des packages |

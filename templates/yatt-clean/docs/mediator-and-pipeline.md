@@ -72,7 +72,7 @@ En cas d'échec, il journalise puis relance l'exception. Le niveau dépend de l'
 | --- | --- | --- |
 | `ValidationException` | Warning, avec tous les messages de validation | 400 |
 | `DomainException` | Warning | 400 |
-| `NotFoundException`, `ConflictException` | Warning | 404, 409 |
+| `NotFoundException`, `ConflictException`, `UnauthorizedException` | Warning | 404, 409, 401 |
 | Toute autre exception | Error | 500 |
 
 Il est enregistré en premier pour que les requêtes refusées par la validation soient aussi journalisées.

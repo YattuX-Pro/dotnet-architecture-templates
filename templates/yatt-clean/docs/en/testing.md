@@ -64,7 +64,7 @@ Failure messages list the offending types and state the fix. When you add a new 
 
 ### Against PostgreSQL
 
-[`ApiFactory`](../../tests/Lab.IntegrationTests/Fixtures/ApiFactory.cs) starts a `postgres:17-alpine` container with Testcontainers, points `ConnectionStrings:Database` at it, and hosts the API in memory with `WebApplicationFactory<Program>`. It is shared per test class through `IClassFixture<ApiFactory>`; the schema is created at startup because the factory runs in `Development`.
+[`ApiFactory`](../../tests/Lab.IntegrationTests/Fixtures/ApiFactory.cs) starts a `postgres:17-alpine` container with Testcontainers, points `ConnectionStrings:Database` at it, and hosts the API in memory with `WebApplicationFactory<Program>`. It is shared per test class through `IClassFixture<ApiFactory>`; both contexts' migrations are applied at startup because the factory runs in `Development`. It also sets a test `Jwt:SigningKey`, and `CreateAuthenticatedClientAsync()` returns a signed-in client: it registers an account and gets its token through the real `/auth/register` and `/auth/login` endpoints.
 
 - [`ItemEndpointsTests`](../../tests/Lab.IntegrationTests/Endpoints/ItemEndpointsTests.cs): 201/200 round trip, 400, 404, 409, `/health`.
 - [`UnitOfWorkTests`](../../tests/Lab.IntegrationTests/Persistence/UnitOfWorkTests.cs): scoped instances, no write before save, single commit, transaction commit and rollback. Each test writes in one DI scope and reads back in another.

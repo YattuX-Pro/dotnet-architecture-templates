@@ -4,7 +4,7 @@
 
 | Template | Short name | Description |
 | --- | --- | --- |
-| Clean Architecture API | `yatt-clean` | Minimal API with Domain, Application, Infrastructure and Api layers, an in-house mediator with logging and validation behaviors, ProblemDetails error handling, EF Core and PostgreSQL with a Unit of Work, and unit, architecture and integration tests (Testcontainers). |
+| Clean Architecture API | `yatt-clean` | Minimal API with Domain, Application, Infrastructure and Api layers, an in-house mediator with logging and validation behaviors, ProblemDetails error handling, EF Core and PostgreSQL with migrations and a Unit of Work, ASP.NET Core Identity and JWT authentication in a dedicated Identity project, and unit, architecture and integration tests (Testcontainers). |
 | Vertical Slice Architecture API | `yatt-vsa` | Minimal API organized by use case: each slice holds its endpoint, message, validator and handler in one file and uses EF Core directly. In-house mediator with logging and validation behaviors, ProblemDetails error handling, PostgreSQL, and unit, architecture (slice isolation) and integration tests (Testcontainers). |
 | Modular monolith | `yatt-modulith` | One host composing independent modules (Catalog and Orders in the sample): internal types, vertical slices inside each module, public Contracts projects for inter-module calls, one PostgreSQL schema and DbContext per module, shared kernel with mediator and ProblemDetails, and unit, architecture (module boundaries) and integration tests (Testcontainers). |
 

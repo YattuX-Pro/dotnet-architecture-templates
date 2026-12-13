@@ -14,6 +14,7 @@ Domain exceptions live in [`Lab.Domain/Exceptions`](../../src/Lab.Domain/Excepti
 | `DomainException` | Entities | A business invariant is violated | 400 |
 | `NotFoundException(resourceName, key)` | Handlers | The requested resource does not exist | 404 |
 | `ConflictException` | Handlers | The request conflicts with current state (for example a duplicate title) | 409 |
+| `UnauthorizedException` | Handlers | Rejected credentials, or unauthenticated caller | 401 |
 | Any other exception | Anywhere | An unexpected fault | 500 |
 
 Guidelines:
@@ -45,6 +46,7 @@ flowchart LR
 | [`DomainExceptionHandler`](../../src/Lab.Api/ExceptionHandlers/DomainExceptionHandler.cs) | `DomainException` |
 | [`NotFoundExceptionHandler`](../../src/Lab.Api/ExceptionHandlers/NotFoundExceptionHandler.cs) | `NotFoundException` |
 | [`ConflictExceptionHandler`](../../src/Lab.Api/ExceptionHandlers/ConflictExceptionHandler.cs) | `ConflictException` |
+| [`UnauthorizedExceptionHandler`](../../src/Lab.Api/ExceptionHandlers/UnauthorizedExceptionHandler.cs) | `UnauthorizedException` |
 | [`UnhandledExceptionHandler`](../../src/Lab.Api/ExceptionHandlers/UnhandledExceptionHandler.cs) | Everything else; must stay last |
 
 `UnhandledExceptionHandler` logs the exception at Error level with method, path and trace id, and returns a generic message. It deliberately does not pass the exception to the ProblemDetails service, so no message or stack trace can reach the client, whatever the environment.

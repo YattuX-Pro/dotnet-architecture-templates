@@ -11,12 +11,15 @@ The solution follows Clean Architecture: business rules sit at the center and ev
 | `Lab.Domain` | Entities and their invariants, persistence ports (`IUnitOfWork`, `I<Entity>Repository`), domain exceptions | Nothing | None |
 | `Lab.Application` | Use cases (commands and queries), mediator, pipeline behaviors, validators, response DTOs | Domain | FluentValidation, Mapster, `Microsoft.Extensions.*.Abstractions` |
 | `Lab.Infrastructure` | EF Core `DbContext`, entity configurations, repository and Unit of Work implementations, health check | Application, Domain | EF Core, Npgsql |
-| `Lab.Api` | Composition root, Minimal API endpoints, exception handlers, OpenAPI, container image | Application, Infrastructure | `Microsoft.AspNetCore.OpenApi`, EF Core Design |
+| `Lab.Identity` | ASP.NET Core Identity accounts, `AppIdentityDbContext` (`identity` schema) and its migrations, JWT issuing; implements `IIdentityService` and `ITokenService` | Application | ASP.NET Core Identity EF Core, Npgsql, `Microsoft.IdentityModel.JsonWebTokens` |
+| `Lab.Api` | Composition root, Minimal API endpoints, exception handlers, JWT validation, `ICurrentUser`, OpenAPI, container image | Application, Infrastructure, Identity | `Microsoft.AspNetCore.OpenApi`, JwtBearer, EF Core Design |
 
 ```mermaid
 flowchart LR
     Api["Lab.Api"] --> Application
     Api --> Infrastructure
+    Api --> Identity
+    Identity["Lab.Identity"] --> Application
     Infrastructure["Lab.Infrastructure"] --> Application
     Application["Lab.Application"] --> Domain
     Infrastructure -.->|"implements IUnitOfWork, IItemRepository"| Domain
@@ -29,7 +32,9 @@ These rules are enforced by [`LayerDependencyTests`](../../tests/Lab.Architectur
 
 - **Domain** references no other layer and no framework: not EF Core, ASP.NET Core, Mapster or FluentValidation.
 - **Application** references neither Infrastructure nor Api, and neither EF Core nor ASP.NET Core.
-- **Infrastructure** does not reference Api.
+- **Application** does not reference Identity or ASP.NET Core Identity either: it only sees its `IIdentityService`, `ITokenService` and `ICurrentUser` ports.
+- **Infrastructure** references neither Identity nor Api.
+- **Identity** references neither Infrastructure, Api nor Domain. See [Authentication](authentication.md).
 
 Ports are declared in the Domain and implemented in Infrastructure (dependency inversion). The Application layer never sees EF Core types.
 
