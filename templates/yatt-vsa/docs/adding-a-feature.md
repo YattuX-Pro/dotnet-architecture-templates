@@ -2,29 +2,47 @@
 
 **Français** | [English](en/adding-a-feature.md)
 
-Un cas d'utilisation, c'est une slice : un dossier, un fichier. Cette page montre une commande sur une feature existante, puis une nouvelle feature avec son entité.
+Un cas d'utilisation, c'est une slice : un dossier, et dedans un fichier par type (commande ou requête, DTO, validateur, handler, endpoint). Cette page montre une commande sur une feature existante, puis une nouvelle feature avec son entité.
 
 ## Nouvelle slice : renommer un élément
 
-### 1. Créer le fichier de la slice
+### 1. Créer les fichiers de la slice
 
-`src/Lab.Api/Features/Items/RenameItem/RenameItem.cs` :
+Dossier `src/Lab.Api/Features/Items/RenameItem/`, un fichier par type (pattern CQRS). Tous les fichiers partagent le namespace de la slice.
+
+`RenameItemCommand.cs`, la commande : ce que l'appelant demande :
 
 ```csharp
-using FluentValidation;
-using Lab.Api.Common.Endpoints;
-using Lab.Api.Common.Exceptions;
 using Lab.Api.Common.Messaging;
-using Lab.Api.Common.Persistence;
-using Lab.Api.Common.Security;
-using Lab.Api.Domain.Items;
-using Microsoft.EntityFrameworkCore;
 
 namespace Lab.Api.Features.Items.RenameItem;
 
 public sealed record RenameItemCommand(Guid Id, string Title) : IRequest<RenameItemResponse>;
+```
+
+`RenameItemBody.cs`, le corps JSON de la requête HTTP (l'identifiant vient de la route) :
+
+```csharp
+namespace Lab.Api.Features.Items.RenameItem;
+
+public sealed record RenameItemBody(string Title);
+```
+
+`RenameItemResponse.cs`, le DTO renvoyé par l'API :
+
+```csharp
+namespace Lab.Api.Features.Items.RenameItem;
 
 public sealed record RenameItemResponse(Guid Id, string Title);
+```
+
+`RenameItemValidator.cs`, les règles de forme :
+
+```csharp
+using FluentValidation;
+using Lab.Api.Domain.Items;
+
+namespace Lab.Api.Features.Items.RenameItem;
 
 public sealed class RenameItemValidator : AbstractValidator<RenameItemCommand>
 {
@@ -35,6 +53,18 @@ public sealed class RenameItemValidator : AbstractValidator<RenameItemCommand>
             .MaximumLength(Item.TitleMaxLength).WithMessage($"Le titre ne doit pas dépasser {Item.TitleMaxLength} caractères.");
     }
 }
+```
+
+`RenameItemHandler.cs`, le cas d'utilisation :
+
+```csharp
+using Lab.Api.Common.Exceptions;
+using Lab.Api.Common.Messaging;
+using Lab.Api.Common.Persistence;
+using Lab.Api.Domain.Items;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lab.Api.Features.Items.RenameItem;
 
 public sealed class RenameItemHandler(AppDbContext db) : IRequestHandler<RenameItemCommand, RenameItemResponse>
 {
@@ -58,6 +88,16 @@ public sealed class RenameItemHandler(AppDbContext db) : IRequestHandler<RenameI
         return new RenameItemResponse(item.Id, item.Title);
     }
 }
+```
+
+`RenameItemEndpoint.cs`, la route HTTP, qui ne parle qu'à `ISender` :
+
+```csharp
+using Lab.Api.Common.Endpoints;
+using Lab.Api.Common.Messaging;
+using Lab.Api.Common.Security;
+
+namespace Lab.Api.Features.Items.RenameItem;
 
 public sealed class RenameItemEndpoint : IEndpoint
 {
@@ -71,10 +111,7 @@ public sealed class RenameItemEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 }
-
-public sealed record RenameItemBody(string Title);
 ```
-
 `RequireAuthorization` est obligatoire sur une slice qui écrit : sans lui, `EndpointSecurityConventionTests` échoue. `Produces...` décrit les réponses d'erreur dans le document OpenAPI.
 
 Rien d'autre à brancher : l'endpoint, le handler et le validateur sont découverts au démarrage, et le pipeline (journalisation, validation) s'applique.
@@ -96,13 +133,14 @@ Ajoutez aussi une requête dans `src/Lab.Api/Lab.Api.http`.
 3. **DbSet** : ajoutez `public DbSet<Project> Projects => Set<Project>();` dans `AppDbContext`.
 4. **Migration** : `dotnet ef migrations add AddProjects --project src/Lab.Api --output-dir Common/Persistence/Migrations` (voir [Persistance › Migrations](persistence.md#migrations)). Sans elle, `MigrationTests` échoue.
 5. **Permission** : ajoutez `ProjectsWrite = "projects:write"` dans [`AuthorizationPolicies`](../src/Lab.Api/Common/Security/AuthorizationPolicies.cs) et sa politique dans `AddSecurity` (voir [Sécurité](security.md#autorisation--un-scope-par-permission)).
-6. **Slices** : `Features/Projects/CreateProject/CreateProject.cs`, `Features/Projects/GetProject/GetProject.cs`, sur le modèle ci-dessus.
+6. **Slices** : les dossiers `Features/Projects/CreateProject/` et `Features/Projects/GetProject/`, un fichier par type, sur le modèle ci-dessus.
 
 ## Règles à respecter
 
 Les tests d'architecture les vérifient :
 
 - Un dossier par slice, `Features/<Feature>/<Cas>/`, et un message nommé `<Cas>Command` ou `<Cas>Query`.
+- Un type par fichier, et le fichier porte le nom du type.
 - Un seul handler par message, un seul endpoint par slice (`<Cas>Endpoint`), dans la slice.
 - Aucune référence vers une autre slice. Ce qui doit être partagé descend dans `Domain/` ou `Common/` (voir [Architecture › Partager du code entre slices](architecture.md#partager-du-code-entre-slices)).
 - Les endpoints passent par `ISender`.

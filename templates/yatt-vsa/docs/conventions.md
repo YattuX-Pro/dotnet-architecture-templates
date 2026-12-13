@@ -4,8 +4,8 @@
 
 ## Organisation du code
 
-- Une slice par dossier : `Features/<Feature>/<Cas>/<Cas>.cs`, qui regroupe le message, la réponse, le validateur, le handler et l'endpoint du cas d'utilisation. C'est la seule exception à la règle « un type par fichier ».
-- Partout ailleurs (`Domain/`, `Common/`), un type par fichier, et le fichier porte le nom du type.
+- Un type par fichier, partout, et le fichier porte le nom du type. Pas d'exception : une slice aussi suit le pattern CQRS, avec un fichier pour la commande ou la requête, un pour chaque DTO, un pour le validateur, un pour le handler et un pour l'endpoint.
+- Une slice par dossier : `Features/<Feature>/<Cas>/`, avec tous les fichiers du cas d'utilisation, regroupés par feature.
 - Namespaces de portée fichier (file-scoped) ; le namespace correspond au chemin du dossier.
 - Sous `Common/`, un dossier par rôle technique (`Messaging`, `Behaviors`, `Endpoints`, `Exceptions`, `ExceptionHandlers`, `Persistence`).
 - Chaque zone technique expose une méthode d'extension `Add<Zone>()` (`AddMessaging`, `AddPersistence`, `AddEndpoints`) appelée par `Program.cs`.
@@ -16,10 +16,11 @@ Ces règles sont vérifiées par les tests d'architecture décrits dans [Archite
 
 | Type | Modèle | Exemple |
 | --- | --- | --- |
-| Slice (dossier et fichier) | `<Verbe><Nom>` | `CreateItem` |
+| Slice (dossier) | `<Verbe><Nom>` | `CreateItem` |
 | Commande | `<Cas>Command` | `CreateItemCommand` |
 | Requête | `<Cas>Query` | `GetItemQuery` |
 | Réponse | `<Cas>Response` | `CreateItemResponse` |
+| Autre DTO de la slice | Nom métier | `ItemSummary` |
 | Validateur | `<Cas>Validator` | `CreateItemValidator` |
 | Handler | `<Cas>Handler` | `CreateItemHandler` |
 | Endpoint | `<Cas>Endpoint` | `CreateItemEndpoint` |

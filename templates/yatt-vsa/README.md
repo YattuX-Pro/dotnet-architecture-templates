@@ -4,7 +4,7 @@
 
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4)](https://dotnet.microsoft.com/download/dotnet/10.0)
 
-API HTTP en .NET 10 organisée en Vertical Slice Architecture : chaque cas d'utilisation vit dans un seul fichier, de la route HTTP à la base de données, et ne dépend d'aucun autre. Cette solution est générée par le template `yatt-vsa` du package [Yatt.Templates](https://www.nuget.org/packages/Yatt.Templates).
+API HTTP en .NET 10 organisée en Vertical Slice Architecture : chaque cas d'utilisation vit dans son dossier, de la route HTTP à la base de données, avec un fichier par type (pattern CQRS), et ne dépend d'aucun autre. Cette solution est générée par le template `yatt-vsa` du package [Yatt.Templates](https://www.nuget.org/packages/Yatt.Templates).
 
 ```bash
 dotnet new install Yatt.Templates
@@ -13,7 +13,7 @@ dotnet new yatt-vsa -o Contoso.Orders
 
 ## Fonctionnalités
 
-- **Une slice par cas d'utilisation** : `Features/<Feature>/<Cas>/<Cas>.cs` contient l'endpoint, le message, le validateur, le handler et la réponse. Ajouter une slice ne modifie aucun autre fichier.
+- **Une slice par cas d'utilisation** : le dossier `Features/<Feature>/<Cas>/` contient un fichier par type : `<Cas>Command.cs` ou `<Cas>Query.cs`, `<Cas>Response.cs`, `<Cas>Validator.cs`, `<Cas>Handler.cs` et `<Cas>Endpoint.cs`. Ajouter une slice ne modifie aucun autre fichier.
 - **Accès direct aux données** : les handlers utilisent `AppDbContext` (EF Core, PostgreSQL), avec projections et `AsNoTracking` pour les lectures. Ni dépôt ni Unit of Work. Migrations EF Core versionnées, reprise automatique sur erreur transitoire, unicité garantie par index, listes paginées.
 - **Médiateur maison** (`ISender`) avec un pipeline de behaviors : journalisation structurée et FluentValidation. Aucune dépendance à MediatR.
 - **Domaine protégé** : les règles métier restent dans les entités de `Domain/`, sans EF Core ni ASP.NET Core.
@@ -88,7 +88,7 @@ Détails : [docs/architecture.md](docs/architecture.md).
 
 ## Ajouter une feature
 
-Créez `src/Lab.Api/Features/Items/RenameItem/RenameItem.cs` avec `RenameItemCommand`, `RenameItemValidator`, `RenameItemHandler`, `RenameItemResponse` et `RenameItemEndpoint`. C'est tout : l'endpoint, le handler et le validateur sont découverts au démarrage. Guide complet : [docs/adding-a-feature.md](docs/adding-a-feature.md).
+Créez le dossier `src/Lab.Api/Features/Items/RenameItem/` avec un fichier par type : `RenameItemCommand.cs`, `RenameItemResponse.cs`, `RenameItemValidator.cs`, `RenameItemHandler.cs` et `RenameItemEndpoint.cs`. C'est tout : l'endpoint, le handler et le validateur sont découverts au démarrage. Guide complet : [docs/adding-a-feature.md](docs/adding-a-feature.md).
 
 ## Documentation
 

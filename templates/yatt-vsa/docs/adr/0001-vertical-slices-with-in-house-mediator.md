@@ -1,6 +1,6 @@
 # ADR-0001: Organize the API in vertical slices dispatched by an in-house mediator
 
-- **Status:** Accepted
+- **Status:** Accepted; file layout of a slice amended by [ADR-0004](0004-one-type-per-file-in-slices.md)
 - **Date:** 2026-12-12
 
 ## Context

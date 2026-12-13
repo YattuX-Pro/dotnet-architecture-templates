@@ -9,7 +9,7 @@
   ],
   "identity": "Yatt.Templates.VerticalSlice",
   "name": "Yatt Vertical Slice Architecture (.NET 10)",
-  "description": ".NET 10 Minimal API with Vertical Slice Architecture: one file per use case (endpoint, message, validator, handler), in-house mediator, EF Core + PostgreSQL with migrations, JWT authentication and scope policies, rate limiting, OpenTelemetry, health probes, ProblemDetails, unit/architecture/integration tests, Docker and GitHub Actions CI.",
+  "description": ".NET 10 Minimal API with Vertical Slice Architecture: one folder per use case with one file per type (command or query, response, validator, handler, endpoint), in-house mediator, EF Core + PostgreSQL with migrations, JWT authentication and scope policies, rate limiting, OpenTelemetry, health probes, ProblemDetails, unit/architecture/integration tests, Docker and GitHub Actions CI.",
   "shortName": "yatt-vsa",
   "tags": {
     "language": "C#",

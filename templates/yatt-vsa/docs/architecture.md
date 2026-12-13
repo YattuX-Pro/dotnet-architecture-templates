@@ -2,7 +2,7 @@
 
 **Français** | [English](en/architecture.md)
 
-La solution suit la **Vertical Slice Architecture** : le code est organisé par cas d'utilisation, pas par couche technique. Chaque cas d'utilisation (une *slice*) contient tout ce qu'il lui faut, de la route HTTP à la base de données, dans un seul dossier. Les décisions sont décrites dans l'[ADR-0001](adr/0001-vertical-slices-with-in-house-mediator.md).
+La solution suit la **Vertical Slice Architecture** : le code est organisé par cas d'utilisation, pas par couche technique. Chaque cas d'utilisation (une *slice*) contient tout ce qu'il lui faut, de la route HTTP à la base de données, dans un seul dossier. Les décisions sont décrites dans l'[ADR-0001](adr/0001-vertical-slices-with-in-house-mediator.md) et l'[ADR-0004](adr/0004-one-type-per-file-in-slices.md).
 
 ## Organisation
 
@@ -10,9 +10,23 @@ La solution suit la **Vertical Slice Architecture** : le code est organisé par 
 src/Lab.Api/
 ├── Features/                       Les slices, regroupées par feature
 │   └── Items/
-│       ├── CreateItem/CreateItem.cs    POST /items
-│       ├── GetItem/GetItem.cs          GET /items/{id}
-│       └── ListItems/ListItems.cs      GET /items?page=&pageSize=
+│       ├── CreateItem/                 POST /items
+│       │   ├── CreateItemCommand.cs
+│       │   ├── CreateItemResponse.cs
+│       │   ├── CreateItemValidator.cs
+│       │   ├── CreateItemHandler.cs
+│       │   └── CreateItemEndpoint.cs
+│       ├── GetItem/                    GET /items/{id}
+│       │   ├── GetItemQuery.cs
+│       │   ├── GetItemResponse.cs
+│       │   ├── GetItemHandler.cs
+│       │   └── GetItemEndpoint.cs
+│       └── ListItems/                  GET /items?page=&pageSize=
+│           ├── ListItemsQuery.cs
+│           ├── ItemSummary.cs
+│           ├── ListItemsValidator.cs
+│           ├── ListItemsHandler.cs
+│           └── ListItemsEndpoint.cs
 ├── Domain/                         Entités et règles métier, sans EF Core ni ASP.NET Core
 │   └── Items/Item.cs
 ├── Common/                         Code technique partagé par toutes les slices
@@ -33,15 +47,17 @@ Un seul projet applicatif : les frontières sont tenues par des dossiers et vér
 
 ## Anatomie d'une slice
 
-Une slice `Features/<Feature>/<Cas>/<Cas>.cs` contient, dans un seul fichier :
+Une slice est un dossier `Features/<Feature>/<Cas>/` qui suit le pattern CQRS : **un type par fichier**, et le fichier porte le nom du type, comme dans le template `yatt-clean`. On voit le rôle de chaque fichier sans l'ouvrir, et une modification ne touche que le fichier concerné.
 
-| Type | Rôle |
+| Fichier | Rôle |
 | --- | --- |
-| `<Cas>Command` ou `<Cas>Query` | Le message : une commande modifie, une requête lit. Record qui implémente `IRequest<<Cas>Response>` |
-| `<Cas>Response` | Ce que renvoie l'API. L'entité ne sort jamais de la slice |
-| `<Cas>Validator` (facultatif) | Règles de forme FluentValidation, appliquées par `ValidationBehavior` |
-| `<Cas>Handler` | Le cas d'utilisation. Utilise `AppDbContext` et les entités du domaine |
-| `<Cas>Endpoint` | La route HTTP (`IEndpoint`). N'appelle que `ISender` |
+| `<Cas>Command.cs` ou `<Cas>Query.cs` | Le message : une commande modifie, une requête lit. Record qui implémente `IRequest<<Cas>Response>` |
+| `<Cas>Response.cs` | Ce que renvoie l'API (DTO). L'entité ne sort jamais de la slice. Une slice peut avoir d'autres DTO, chacun dans son fichier (`ItemSummary.cs` dans `ListItems/`) |
+| `<Cas>Validator.cs` (facultatif) | Règles de forme FluentValidation, appliquées par `ValidationBehavior` |
+| `<Cas>Handler.cs` | Le cas d'utilisation. Utilise `AppDbContext` et les entités du domaine |
+| `<Cas>Endpoint.cs` | La route HTTP (`IEndpoint`). N'appelle que `ISender` |
+
+Les fichiers d'une slice partagent le même namespace (`Lab.Api.Features.Items.CreateItem`) : ils se voient sans `using`, et restent invisibles des autres slices.
 
 Handlers, validateurs et endpoints sont découverts automatiquement : ajouter une slice ne modifie ni `Program.cs` ni aucun autre fichier.
 
@@ -105,3 +121,4 @@ Les tests d'architecture font échouer le build si une règle est violée :
 | Le validateur est dans la slice de son message | `SliceStructureTests` |
 | Les endpoints passent par `ISender`, jamais directement par un handler | `SliceStructureTests` |
 | Chaque type technique est dans le dossier de son rôle sous `Common/` | `FolderConventionTests` |
+| Un type par fichier, et le fichier porte le nom du type, slices comprises (`src/` et `tests/`, hors migrations) | `OneTypePerFileTests` |

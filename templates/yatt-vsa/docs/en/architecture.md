@@ -2,7 +2,7 @@
 
 [Français](../architecture.md) | **English**
 
-The solution follows **Vertical Slice Architecture**: code is organized by use case, not by technical layer. Each use case (a *slice*) contains everything it needs, from the HTTP route to the database, in a single folder. The decisions are described in [ADR-0001](../adr/0001-vertical-slices-with-in-house-mediator.md).
+The solution follows **Vertical Slice Architecture**: code is organized by use case, not by technical layer. Each use case (a *slice*) contains everything it needs, from the HTTP route to the database, in a single folder. The decisions are described in [ADR-0001](../adr/0001-vertical-slices-with-in-house-mediator.md) and [ADR-0004](../adr/0004-one-type-per-file-in-slices.md).
 
 ## Layout
 
@@ -10,9 +10,23 @@ The solution follows **Vertical Slice Architecture**: code is organized by use c
 src/Lab.Api/
 ├── Features/                       Slices, grouped by feature
 │   └── Items/
-│       ├── CreateItem/CreateItem.cs    POST /items
-│       ├── GetItem/GetItem.cs          GET /items/{id}
-│       └── ListItems/ListItems.cs      GET /items?page=&pageSize=
+│       ├── CreateItem/                 POST /items
+│       │   ├── CreateItemCommand.cs
+│       │   ├── CreateItemResponse.cs
+│       │   ├── CreateItemValidator.cs
+│       │   ├── CreateItemHandler.cs
+│       │   └── CreateItemEndpoint.cs
+│       ├── GetItem/                    GET /items/{id}
+│       │   ├── GetItemQuery.cs
+│       │   ├── GetItemResponse.cs
+│       │   ├── GetItemHandler.cs
+│       │   └── GetItemEndpoint.cs
+│       └── ListItems/                  GET /items?page=&pageSize=
+│           ├── ListItemsQuery.cs
+│           ├── ItemSummary.cs
+│           ├── ListItemsValidator.cs
+│           ├── ListItemsHandler.cs
+│           └── ListItemsEndpoint.cs
 ├── Domain/                         Entities and business rules, free of EF Core and ASP.NET Core
 │   └── Items/Item.cs
 ├── Common/                         Technical code shared by every slice
@@ -33,15 +47,17 @@ There is a single application project: boundaries are kept by folders and enforc
 
 ## Anatomy of a slice
 
-A slice `Features/<Feature>/<UseCase>/<UseCase>.cs` contains, in one file:
+A slice is a `Features/<Feature>/<UseCase>/` folder that follows the CQRS pattern: **one type per file**, with the file named after the type, as in the `yatt-clean` template. The role of each file is visible without opening it, and a change touches only the file concerned.
 
-| Type | Purpose |
+| File | Purpose |
 | --- | --- |
-| `<UseCase>Command` or `<UseCase>Query` | The message: a command changes state, a query reads. A record implementing `IRequest<<UseCase>Response>` |
-| `<UseCase>Response` | What the API returns. The entity never leaves the slice |
-| `<UseCase>Validator` (optional) | FluentValidation shape rules, applied by `ValidationBehavior` |
-| `<UseCase>Handler` | The use case. Uses `AppDbContext` and domain entities |
-| `<UseCase>Endpoint` | The HTTP route (`IEndpoint`). Only calls `ISender` |
+| `<UseCase>Command.cs` or `<UseCase>Query.cs` | The message: a command changes state, a query reads. A record implementing `IRequest<<UseCase>Response>` |
+| `<UseCase>Response.cs` | What the API returns (DTO). The entity never leaves the slice. A slice may have other DTOs, each in its own file (`ItemSummary.cs` in `ListItems/`) |
+| `<UseCase>Validator.cs` (optional) | FluentValidation shape rules, applied by `ValidationBehavior` |
+| `<UseCase>Handler.cs` | The use case. Uses `AppDbContext` and domain entities |
+| `<UseCase>Endpoint.cs` | The HTTP route (`IEndpoint`). Only calls `ISender` |
+
+The files of a slice share one namespace (`Lab.Api.Features.Items.CreateItem`): they see each other without a `using`, and stay out of sight of other slices.
 
 Handlers, validators and endpoints are discovered automatically: adding a slice changes neither `Program.cs` nor any other file.
 
@@ -105,3 +121,4 @@ The architecture tests fail the build when a rule is broken:
 | The validator lives in the slice of its message | `SliceStructureTests` |
 | Endpoints go through `ISender`, never directly to a handler | `SliceStructureTests` |
 | Each technical type lives in the folder of its role under `Common/` | `FolderConventionTests` |
+| One type per file, named after the type, slices included (`src/` and `tests/`, migrations excepted) | `OneTypePerFileTests` |

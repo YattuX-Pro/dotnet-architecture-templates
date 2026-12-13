@@ -65,7 +65,7 @@ Les configurations `IEntityTypeConfiguration<T>` vivent dans [`Common/Persistenc
 
 ## Lectures paginées
 
-Une liste ne renvoie jamais toute la table : [`ListItems`](../src/Lab.Api/Features/Items/ListItems/ListItems.cs) lit une page à la fois et renvoie un [`PagedResponse<T>`](../src/Lab.Api/Common/Pagination/PagedResponse.cs) (`items`, `page`, `pageSize`, `totalCount`, `totalPages`, `hasNextPage`). Le validateur borne `pageSize` à [`Paging.MaxPageSize`](../src/Lab.Api/Common/Pagination/Paging.cs) (100).
+Une liste ne renvoie jamais toute la table : [`ListItems`](../src/Lab.Api/Features/Items/ListItems/ListItemsHandler.cs) lit une page à la fois et renvoie un [`PagedResponse<T>`](../src/Lab.Api/Common/Pagination/PagedResponse.cs) (`items`, `page`, `pageSize`, `totalCount`, `totalPages`, `hasNextPage`). Le validateur borne `pageSize` à [`Paging.MaxPageSize`](../src/Lab.Api/Common/Pagination/Paging.cs) (100).
 
 - **Ordre total obligatoire** : `OrderByDescending(CreatedAt).ThenByDescending(Id)`. Sans clé de départage, deux lignes de même date peuvent changer de place entre deux pages.
 - **Pagination par offset** (`Skip`/`Take`) : simple et suffisante pour quelques milliers de pages. Pour de très grandes tables ou un défilement infini, passez à la pagination par curseur (`WHERE (CreatedAt, Id) < (@dernierCreatedAt, @dernierId)`), dont le coût ne dépend pas de la profondeur de la page.
