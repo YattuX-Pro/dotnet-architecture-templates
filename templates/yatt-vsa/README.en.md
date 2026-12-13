@@ -18,7 +18,8 @@ dotnet new yatt-vsa -o Contoso.Orders
 - **In-house mediator** (`ISender`) with a pipeline of behaviors: structured logging and FluentValidation. No dependency on MediatR.
 - **Protected domain**: business rules stay in the entities under `Domain/`, free of EF Core and ASP.NET Core.
 - **Uniform error contract**: typed exceptions mapped to RFC 9457 `ProblemDetails` (400, 404, 409, 500), with `instance` and `traceId`.
-- **Secure by default**: validated JWT tokens (`dotnet user-jwts` locally, your identity provider in production), scope-based authorization on writes, rate limiting with 429 ProblemDetails, CORS closed except for listed origins.
+- **Secure by default**: validated JWT tokens (`dotnet user-jwts` locally, your identity provider in production), permission-based authorization on writes, current user through `ICurrentUser`, rate limiting with 429 ProblemDetails, CORS closed except for listed origins.
+- **Independent of the authentication server**: all security lives in `Common/Security`. Keycloak, Entra ID, Auth0, Okta or any OpenID Connect server plug in through configuration (`Authentication:Claims`), with no code change.
 - **Observability**: OpenTelemetry traces, metrics and logs exported over OTLP, JSON logs in production, separate `/health/live` and `/health/ready` probes.
 - **Enforced architecture rules**: no slice depends on another, slice structure and naming, `Common/` folders.
 - **Three test suites**: unit, architecture (NetArchTest) and integration (WebApplicationFactory + Testcontainers).
@@ -78,7 +79,7 @@ Details: [docs/en/architecture.md](docs/en/architecture.md).
 │   └── Program.cs                      Composition root
 ├── tests/
 │   ├── Lab.UnitTests/                  Entities, validators, behaviors, mediator
-│   ├── Lab.ArchitectureTests/          Slice isolation and structure
+│   ├── Lab.ArchitectureTests/          Slice isolation and structure, one type per file, security
 │   └── Lab.IntegrationTests/           Slices end to end against PostgreSQL (Testcontainers), security, health
 ├── deploy/docker-compose.yml           API + PostgreSQL + OpenTelemetry dashboard for local runs
 └── docs/                               Reference documentation and ADRs
@@ -98,7 +99,7 @@ Create the `src/Lab.Api/Features/Items/RenameItem/` folder with one file per typ
 | [Architecture](docs/en/architecture.md) | Slice anatomy, sharing code, pipeline, enforced rules |
 | [Adding a feature](docs/en/adding-a-feature.md) | New slice, new feature with its entity |
 | [Persistence](docs/en/persistence.md) | `AppDbContext` in handlers, transactions, paging, migrations |
-| [Security](docs/en/security.md) | JWT tokens, scopes, rate limiting, CORS |
+| [Security](docs/en/security.md) | JWT tokens, permissions, switching authentication servers, rate limiting, CORS |
 | [Observability](docs/en/observability.md) | OpenTelemetry, structured logs, health probes |
 | [Error handling](docs/en/error-handling.md) | Exception types, ProblemDetails contract |
 | [Testing](docs/en/testing.md) | Test suites, Testcontainers, coverage |

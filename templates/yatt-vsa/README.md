@@ -18,9 +18,10 @@ dotnet new yatt-vsa -o Contoso.Orders
 - **Médiateur maison** (`ISender`) avec un pipeline de behaviors : journalisation structurée et FluentValidation. Aucune dépendance à MediatR.
 - **Domaine protégé** : les règles métier restent dans les entités de `Domain/`, sans EF Core ni ASP.NET Core.
 - **Contrat d'erreur uniforme** : exceptions typées traduites en `ProblemDetails` RFC 9457 (400, 404, 409, 500), avec `instance` et `traceId`.
-- **Sécurité par défaut** : jetons JWT vérifiés (`dotnet user-jwts` en local, votre fournisseur d'identité en production), autorisation par scope sur les écritures, limitation de débit avec 429 ProblemDetails, CORS fermé sauf origines listées.
+- **Sécurité par défaut** : jetons JWT vérifiés (`dotnet user-jwts` en local, votre fournisseur d'identité en production), autorisation par permission sur les écritures, utilisateur courant via `ICurrentUser`, limitation de débit avec 429 ProblemDetails, CORS fermé sauf origines listées.
+- **Indépendant du serveur d'authentification** : toute la sécurité est dans `Common/Security`. Keycloak, Entra ID, Auth0, Okta ou tout serveur OpenID Connect se branchent par configuration (`Authentication:Claims`), sans changer le code.
 - **Observabilité** : traces, métriques et logs OpenTelemetry exportés en OTLP, logs JSON en production, sondes `/health/live` et `/health/ready` séparées.
-- **Règles d'architecture vérifiées** : une slice ne dépend d'aucune autre, structure et nommage des slices, dossiers de `Common/`.
+- **Règles d'architecture vérifiées** : une slice ne dépend d'aucune autre, structure et nommage des slices, un type par fichier, dossiers de `Common/`, sécurité limitée à `Common/Security`.
 - **Trois suites de tests** : unitaires, d'architecture (NetArchTest) et d'intégration (WebApplicationFactory + Testcontainers).
 - **Socle d'ingénierie** : Central Package Management, types référence nullables, avertissements traités comme erreurs, Dockerfile, Docker Compose, CI GitHub Actions et Dependabot.
 
@@ -78,7 +79,7 @@ Détails : [docs/architecture.md](docs/architecture.md).
 │   └── Program.cs                  Composition root
 ├── tests/
 │   ├── Lab.UnitTests/              Entités, validateurs, behaviors, médiateur
-│   ├── Lab.ArchitectureTests/      Isolation et structure des slices
+│   ├── Lab.ArchitectureTests/      Isolation et structure des slices, un type par fichier, sécurité
 │   └── Lab.IntegrationTests/       Slices de bout en bout contre PostgreSQL (Testcontainers), sécurité, santé
 ├── deploy/docker-compose.yml       API + PostgreSQL + tableau de bord OpenTelemetry pour l'exécution locale
 └── docs/                           Documentation de référence et ADR
@@ -98,7 +99,7 @@ Créez le dossier `src/Lab.Api/Features/Items/RenameItem/` avec un fichier par t
 | [Architecture](docs/architecture.md) | Anatomie d'une slice, partage de code, pipeline, règles vérifiées |
 | [Ajouter une feature](docs/adding-a-feature.md) | Nouvelle slice, nouvelle feature avec son entité |
 | [Persistance](docs/persistence.md) | `AppDbContext` dans les handlers, transactions, pagination, migrations |
-| [Sécurité](docs/security.md) | Jetons JWT, scopes, limitation de débit, CORS |
+| [Sécurité](docs/security.md) | Jetons JWT, permissions, changer de serveur d'authentification, limitation de débit, CORS |
 | [Observabilité](docs/observability.md) | OpenTelemetry, logs structurés, sondes de santé |
 | [Gestion des erreurs](docs/error-handling.md) | Types d'exceptions, contrat ProblemDetails |
 | [Tests](docs/testing.md) | Suites de tests, Testcontainers, couverture |

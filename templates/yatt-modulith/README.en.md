@@ -19,7 +19,8 @@ dotnet new yatt-modulith -o Contoso.Shop
 - **Vertical slices in each module**: the `Features/<UseCase>/` folder groups endpoint, message, validator, handler and response, one file per type, all discovered automatically.
 - **Events between modules**: `Orders` publishes `OrderPlacedIntegrationEvent`, `Catalog` reacts to it. Transactional outbox (no lost events), idempotent inbox (no duplicate handled), retries and end-to-end tracing.
 - **Shared kernel**: in-house mediator (`ISender`) with logging and validation, and an RFC 9457 `ProblemDetails` error contract shared by every module.
-- **Secure by default**: verified JWT tokens (`dotnet user-jwts` locally), scope-based authorization declared by each module (`catalog:write`, `orders:write`), rate limiting with 429 ProblemDetails, CORS closed except for listed origins.
+- **Secure by default**: verified JWT tokens (`dotnet user-jwts` locally), permission-based authorization declared by each module (`catalog:write`, `orders:write`), current user through `ICurrentUser`, rate limiting with 429 ProblemDetails, CORS closed except for listed origins.
+- **Independent of the authentication server**: all security lives in the host (`Lab.Api/Security`); modules only see `ICurrentUser` and their permission names. Keycloak, Entra ID, Auth0, Okta or any OpenID Connect server plug in through configuration (`Authentication:Claims`), with no code change.
 - **Observability**: OpenTelemetry traces, metrics and logs exported over OTLP, JSON logs in production, separate `/health/live` and `/health/ready` probes.
 - **Enforced boundaries**: the architecture tests fail the build when a module references another module's implementation, exposes a public type or shares a schema.
 - **Three test suites**: unit, architecture and integration (WebApplicationFactory + Testcontainers).
@@ -83,7 +84,7 @@ Details: [docs/en/architecture.md](docs/en/architecture.md).
 │           └── Lab.Modules.Orders.Contracts/   OrderPlacedIntegrationEvent
 ├── tests/
 │   ├── Lab.UnitTests/                      Kernel, module entities and validators
-│   ├── Lab.ArchitectureTests/              Module boundaries, schemas, slices
+│   ├── Lab.ArchitectureTests/              Module boundaries, schemas, slices, one type per file, security
 │   └── Lab.IntegrationTests/               Modules end to end against PostgreSQL (Testcontainers),
 │                                           events, security, health, migrations
 ├── deploy/docker-compose.yml               API + PostgreSQL + OpenTelemetry dashboard
@@ -110,7 +111,7 @@ Full guide: [docs/en/adding-a-feature.md](docs/en/adding-a-feature.md).
 | [Adding a feature](docs/en/adding-a-feature.md) | New slice, calling another module, new module |
 | [Persistence](docs/en/persistence.md) | One `DbContext` and one schema per module, paging, per-module migrations |
 | [Integration events](docs/en/integration-events.md) | Outbox, inbox, eventual consistency, retries |
-| [Security](docs/en/security.md) | JWT tokens, per-module scopes, rate limiting, CORS |
+| [Security](docs/en/security.md) | JWT tokens, per-module permissions, switching authentication servers, rate limiting, CORS |
 | [Observability](docs/en/observability.md) | OpenTelemetry, structured logs, health probes |
 | [Error handling](docs/en/error-handling.md) | Exception types, ProblemDetails contract |
 | [Testing](docs/en/testing.md) | Test suites, Testcontainers, coverage |
