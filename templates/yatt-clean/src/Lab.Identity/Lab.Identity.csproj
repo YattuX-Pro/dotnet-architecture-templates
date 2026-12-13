@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Gestion des comptes et des jetons : ASP.NET Core Identity, sa propre base (schéma « identity ») et la
+       génération des JWT. Dépend d'Application (dont il implémente les ports), jamais d'Infrastructure ni de l'Api. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Lab.Application\Lab.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+  </ItemGroup>
+</Project>
