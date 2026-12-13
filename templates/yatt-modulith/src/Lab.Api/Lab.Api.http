@@ -37,6 +37,13 @@ Content-Type: application/json
 
 { "title": "" }
 
+### Catalog : titre déjà utilisé (409 ProblemDetails)
+POST {{api}}/catalog/items
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "title": "Premier article" }
+
 ### Orders : commander l'article créé (Orders interroge Catalog par son contrat, puis publie OrderPlaced)
 # @name placeOrder
 POST {{api}}/orders
