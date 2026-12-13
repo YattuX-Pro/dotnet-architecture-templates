@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Http.Json;
-using Lab.Shared.Exceptions;
-using Lab.Shared.Messaging;
 using Lab.IntegrationTests.Fakes;
 using Lab.IntegrationTests.Fixtures;
+using Lab.Shared.Exceptions;
+using Lab.Shared.Messaging;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
