@@ -11,7 +11,8 @@ namespace Lab.IntegrationTests.Modules.Orders;
 // Le module Orders de bout en bout, y compris son appel au module Catalog par ICatalogApi.
 public sealed class OrdersEndpointsTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient();
+    // Les écritures exigent un jeton avec le scope du module ; les lectures sont publiques.
+    private readonly HttpClient _client = factory.CreateWriterClient();
 
     [Fact]
     public async Task Commander_un_article_du_catalogue_enregistre_la_commande_avec_son_titre()
@@ -86,6 +87,13 @@ public sealed class OrdersEndpointsTests(ApiFactory factory) : IClassFixture<Api
 
         tables.ShouldContain("catalog.items");
         tables.ShouldContain("orders.orders");
+        // Chaque module a sa propre outbox, sa propre inbox et son propre historique de migrations.
+        foreach (var schema in new[] { "catalog", "orders" })
+        {
+            tables.ShouldContain($"{schema}.outbox_messages");
+            tables.ShouldContain($"{schema}.inbox_messages");
+            tables.ShouldContain($"{schema}.__EFMigrationsHistory");
+        }
     }
 
     private async Task<CreateItemResponse> CreateItemAsync(string title, CancellationToken ct)

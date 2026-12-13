@@ -6,6 +6,8 @@
     <ProjectReference Include="..\..\..\Lab.Shared\Lab.Shared.csproj" />
     <!-- Un module ne référence que les Contracts des autres modules, jamais leur implémentation. -->
     <ProjectReference Include="..\..\Catalog\Lab.Modules.Catalog.Contracts\Lab.Modules.Catalog.Contracts.csproj" />
+    <!-- Ses propres Contracts : les événements qu'il publie. -->
+    <ProjectReference Include="..\Lab.Modules.Orders.Contracts\Lab.Modules.Orders.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Lab.UnitTests" />

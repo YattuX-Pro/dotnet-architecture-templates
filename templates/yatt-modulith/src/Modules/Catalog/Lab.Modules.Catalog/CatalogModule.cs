@@ -3,6 +3,7 @@ using Lab.Modules.Catalog.Persistence;
 using Lab.Modules.Catalog.PublicApi;
 using Lab.Shared.Modules;
 using Lab.Shared.Persistence;
+using Lab.Shared.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,6 +23,7 @@ public static class CatalogModule
         services.AddModuleDatabase<CatalogDbContext>(configuration, Schema);
         services.AddModuleComponents(typeof(CatalogModule).Assembly);
         services.AddScoped<ICatalogApi, CatalogApi>();
+        services.AddAuthorizationBuilder().AddScopePolicy(CatalogPermissions.Write);
         return services;
     }
 }

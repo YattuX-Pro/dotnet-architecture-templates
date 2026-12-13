@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Noyau partagé par tous les modules : médiateur, behaviors, endpoints, exceptions, base de données des modules.
-       Il ne connaît aucun module. -->
+  <!-- Noyau partagé par tous les modules : médiateur, behaviors, endpoints, exceptions, base de données des modules,
+       événements entre modules (outbox, inbox), sécurité, pagination. Il ne connaît aucun module. -->
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
@@ -10,5 +10,9 @@
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Lab.UnitTests" />
+    <InternalsVisibleTo Include="Lab.IntegrationTests" />
   </ItemGroup>
 </Project>

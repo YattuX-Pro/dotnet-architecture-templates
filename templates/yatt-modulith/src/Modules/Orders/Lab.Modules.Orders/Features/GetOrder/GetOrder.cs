@@ -39,5 +39,6 @@ internal sealed class GetOrderEndpoint : IEndpoint
         app.MapGet("/orders/{id:guid}", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await sender.SendAsync(new GetOrderQuery(id), cancellationToken)))
             .WithName("GetOrder")
-            .WithTags("Orders");
+            .WithTags("Orders")
+            .ProducesProblem(StatusCodes.Status404NotFound);
 }
