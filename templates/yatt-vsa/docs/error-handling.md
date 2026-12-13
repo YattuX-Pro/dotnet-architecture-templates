@@ -13,8 +13,18 @@ Les exceptions partagées se trouvent dans [`Common/Exceptions`](../src/Lab.Api/
 | `FluentValidation.ValidationException` | `ValidationBehavior` | Le message a une forme invalide ; contient toutes les erreurs | 400 (`ValidationProblemDetails`) |
 | `DomainException` | Entités | Un invariant métier n'est pas respecté | 400 |
 | `NotFoundException(resourceName, key)` | Handlers | La ressource demandée n'existe pas | 404 |
-| `ConflictException` | Handlers | La demande entre en conflit avec l'état actuel (par exemple un titre en double) | 409 |
+| `ConflictException` | Handlers | La demande entre en conflit avec l'état actuel (par exemple un titre en double, détecté par le handler ou par l'index unique) | 409 |
 | Toute autre exception | N'importe où | Une panne inattendue | 500 |
+
+Trois autres réponses d'erreur ne viennent pas d'une exception, mais du pipeline HTTP. Elles utilisent le même format ProblemDetails, avec `instance` et `traceId` :
+
+| Statut | Produit par | Quand |
+| --- | --- | --- |
+| 401 | Authentification + `UseStatusCodePages` | Jeton absent, expiré ou invalide sur un endpoint protégé |
+| 403 | Autorisation + `UseStatusCodePages` | Jeton valide sans le scope exigé |
+| 429 | Limitation de débit (`OnRejected`) | Quota du client dépassé ; en-tête `Retry-After` |
+
+Voir [Sécurité](security.md).
 
 Règles :
 

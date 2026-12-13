@@ -13,5 +13,9 @@ internal sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
         builder.Property(item => item.Id).ValueGeneratedNever();
         builder.Property(item => item.Title).HasMaxLength(Item.TitleMaxLength).IsRequired();
         builder.Property(item => item.CreatedAt).IsRequired();
+
+        // La règle « deux éléments ne portent pas le même titre » est garantie par la base, pas seulement par le handler :
+        // deux requêtes simultanées passeraient toutes les deux la vérification du handler avant d'écrire.
+        builder.HasIndex(item => item.Title).IsUnique();
     }
 }

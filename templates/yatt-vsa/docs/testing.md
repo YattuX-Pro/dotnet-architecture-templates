@@ -8,9 +8,9 @@ dotnet test --solution Lab.slnx
 
 | Suite | Périmètre | Docker requis |
 | --- | --- | --- |
-| [`Lab.UnitTests`](../tests/Lab.UnitTests) | Entités, validateurs, behaviors, médiateur, découverte des endpoints | Non |
-| [`Lab.ArchitectureTests`](../tests/Lab.ArchitectureTests) | Isolation des slices, structure d'une slice, dossiers de `Common/` | Non |
-| [`Lab.IntegrationTests`](../tests/Lab.IntegrationTests) | Slices de bout en bout (HTTP, handler, PostgreSQL), contrat d'erreur | Oui, pour les tests basés sur Testcontainers |
+| [`Lab.UnitTests`](../tests/Lab.UnitTests) | Entités, validateurs, behaviors, médiateur, découverte des endpoints, scopes, pagination | Non |
+| [`Lab.ArchitectureTests`](../tests/Lab.ArchitectureTests) | Isolation des slices, structure d'une slice, dossiers de `Common/`, emplacement des migrations | Non |
+| [`Lab.IntegrationTests`](../tests/Lab.IntegrationTests) | Slices de bout en bout (HTTP, handler, PostgreSQL), contrat d'erreur, sécurité, santé, migrations | Oui, pour les tests basés sur Testcontainers |
 
 Les trois suites utilisent xUnit v3 sur Microsoft.Testing.Platform et Shouldly pour les assertions.
 
@@ -31,9 +31,13 @@ Les handlers ne sont pas testés unitairement : ils utilisent EF Core directemen
 
 ## Tests d'intégration
 
-- [`ApiFactory`](../tests/Lab.IntegrationTests/Fixtures/ApiFactory.cs) démarre l'API en mémoire avec `WebApplicationFactory` contre un conteneur `postgres:17-alpine` lancé par Testcontainers. Le schéma est créé au démarrage (environnement Development).
-- [`ItemEndpointsTests`](../tests/Lab.IntegrationTests/Features/Items/ItemEndpointsTests.cs) couvre chaque slice : 201, 200, 400, 404, 409, santé.
+- [`ApiFactory`](../tests/Lab.IntegrationTests/Fixtures/ApiFactory.cs) démarre l'API en mémoire avec `WebApplicationFactory` contre un conteneur `postgres:17-alpine` lancé par Testcontainers. Les migrations s'appliquent au démarrage (environnement Development). `CreateWriterClient()` renvoie un client qui envoie un jeton avec le scope `items:write`.
+- [`TestJwt`](../tests/Lab.IntegrationTests/Fixtures/TestJwt.cs) émet de **vrais jetons signés** avec une clé propre aux tests, et configure l'API pour les accepter. La validation (signature, émetteur, audience, expiration) est celle de la production : rien n'est contourné.
+- [`ItemEndpointsTests`](../tests/Lab.IntegrationTests/Features/Items/ItemEndpointsTests.cs) et [`ListItemsEndpointTests`](../tests/Lab.IntegrationTests/Features/Items/ListItemsEndpointTests.cs) couvrent chaque slice : 201, 200, 400, 404, 409, pagination.
 - [`ErrorResponseTests`](../tests/Lab.IntegrationTests/Errors/ErrorResponseTests.cs) vérifie le contrat d'erreur sans base de données, avec un `ISender` qui lève l'exception choisie (voir [Gestion des erreurs › Tests](error-handling.md#tests)).
+- `Security/` : [`AuthorizationTests`](../tests/Lab.IntegrationTests/Security/AuthorizationTests.cs) (401, 403, 201), [`EndpointSecurityConventionTests`](../tests/Lab.IntegrationTests/Security/EndpointSecurityConventionTests.cs) (aucun endpoint d'écriture sans autorisation), [`RateLimitingTests`](../tests/Lab.IntegrationTests/Security/RateLimitingTests.cs) (429 et `Retry-After`), [`CorsTests`](../tests/Lab.IntegrationTests/Security/CorsTests.cs).
+- [`HealthEndpointsTests`](../tests/Lab.IntegrationTests/Health/HealthEndpointsTests.cs) : `/health/live` et `/health/ready`, avec et sans base joignable.
+- `Persistence/` : [`MigrationTests`](../tests/Lab.IntegrationTests/Persistence/MigrationTests.cs) (toutes les migrations appliquées, aucun changement de modèle sans migration) et [`UniqueTitleTests`](../tests/Lab.IntegrationTests/Persistence/UniqueTitleTests.cs) (l'index unique refuse un doublon).
 
 ## Couverture
 

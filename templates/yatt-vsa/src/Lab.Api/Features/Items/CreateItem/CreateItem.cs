@@ -3,6 +3,7 @@ using Lab.Api.Common.Endpoints;
 using Lab.Api.Common.Exceptions;
 using Lab.Api.Common.Messaging;
 using Lab.Api.Common.Persistence;
+using Lab.Api.Common.Security;
 using Lab.Api.Domain.Items;
 using Microsoft.EntityFrameworkCore;
 
@@ -33,7 +34,8 @@ public sealed class CreateItemValidator : AbstractValidator<CreateItemCommand>
 
 /// <summary>
 /// Crée l'élément avec <see cref="AppDbContext"/>, sans dépôt intermédiaire.
-/// Deux éléments ne peuvent pas porter le même titre : sinon <see cref="ConflictException"/> (409).
+/// Deux éléments ne peuvent pas porter le même titre : sinon <see cref="ConflictException"/> (409),
+/// y compris quand deux requêtes arrivent en même temps (l'index unique de la base a le dernier mot).
 /// </summary>
 public sealed class CreateItemHandler(AppDbContext db, TimeProvider clock) : IRequestHandler<CreateItemCommand, CreateItemResponse>
 {
@@ -42,18 +44,34 @@ public sealed class CreateItemHandler(AppDbContext db, TimeProvider clock) : IRe
         ArgumentNullException.ThrowIfNull(request);
 
         var item = Item.Create(request.Title, clock.GetUtcNow());
+        // Vérification rapide, pour le cas courant : un message clair sans aller jusqu'à l'écriture.
         if (await db.Items.AnyAsync(existing => existing.Title == item.Title, cancellationToken))
         {
-            throw new ConflictException($"Un élément porte déjà le titre « {item.Title} ».");
+            throw DuplicateTitle(item.Title);
         }
 
         db.Items.Add(item);
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            // Une requête simultanée a créé le même titre entre la vérification et l'écriture : l'index unique a tranché.
+            throw DuplicateTitle(item.Title);
+        }
+
         return new CreateItemResponse(item.Id, item.Title, item.CreatedAt);
     }
+
+    private static ConflictException DuplicateTitle(string title) =>
+        new($"Un élément porte déjà le titre « {title} ».");
 }
 
-/// <summary><c>POST /items</c> : 201 avec l'élément créé et son adresse.</summary>
+/// <summary>
+/// <c>POST /items</c> : 201 avec l'élément créé et son adresse.
+/// Réservé aux jetons qui portent le scope <c>items:write</c> : 401 sans jeton, 403 sans le scope.
+/// </summary>
 public sealed class CreateItemEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app) =>
@@ -63,5 +81,8 @@ public sealed class CreateItemEndpoint : IEndpoint
                 return TypedResults.Created($"/items/{item.Id}", item);
             })
             .WithName("CreateItem")
-            .WithTags("Items");
+            .WithTags("Items")
+            .RequireAuthorization(AuthorizationPolicies.ItemsWrite)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status409Conflict);
 }

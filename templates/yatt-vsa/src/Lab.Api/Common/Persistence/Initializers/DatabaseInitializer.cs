@@ -1,15 +1,18 @@
+using Microsoft.EntityFrameworkCore;
+
 namespace Lab.Api.Common.Persistence.Initializers;
 
 public static class DatabaseInitializer
 {
     /// <summary>
-    /// Crée le schéma au démarrage, en développement uniquement. Dans une solution générée, remplacez cet appel
-    /// par la première migration EF Core (voir docs/persistence.md).
+    /// Applique les migrations EF Core en attente. Appelé au démarrage en développement uniquement :
+    /// en production, les migrations s'appliquent avant le déploiement, par un bundle ou un script SQL
+    /// relu (voir docs/persistence.md). Plusieurs instances qui migrent en même temps au démarrage se marcheraient dessus.
     /// </summary>
-    public static async Task EnsureDatabaseCreatedAsync(this IServiceProvider services)
+    public static async Task MigrateDatabaseAsync(this IServiceProvider services)
     {
         await using var scope = services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        await db.Database.EnsureCreatedAsync();
+        await db.Database.MigrateAsync();
     }
 }

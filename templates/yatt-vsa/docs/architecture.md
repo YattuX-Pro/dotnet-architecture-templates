@@ -11,7 +11,8 @@ src/Lab.Api/
 ├── Features/                       Les slices, regroupées par feature
 │   └── Items/
 │       ├── CreateItem/CreateItem.cs    POST /items
-│       └── GetItem/GetItem.cs          GET /items/{id}
+│       ├── GetItem/GetItem.cs          GET /items/{id}
+│       └── ListItems/ListItems.cs      GET /items?page=&pageSize=
 ├── Domain/                         Entités et règles métier, sans EF Core ni ASP.NET Core
 │   └── Items/Item.cs
 ├── Common/                         Code technique partagé par toutes les slices
@@ -20,7 +21,11 @@ src/Lab.Api/
 │   ├── Endpoints/                  IEndpoint, découverte et branchement des routes
 │   ├── Exceptions/                 DomainException, NotFoundException, ConflictException
 │   ├── ExceptionHandlers/          Traduction des exceptions en ProblemDetails
-│   └── Persistence/                AppDbContext, configurations EF Core, initialisation
+│   ├── Persistence/                AppDbContext, configurations, migrations, initialisation
+│   ├── Pagination/                 PagedResponse<T>, bornes de pagination
+│   ├── Security/                   JWT, politiques d'autorisation, CORS
+│   ├── RateLimiting/               Limitation de débit et ses options
+│   └── Observability/              OpenTelemetry, sondes de santé
 └── Program.cs                      Composition root
 ```
 

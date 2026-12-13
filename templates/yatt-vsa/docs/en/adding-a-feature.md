@@ -16,6 +16,7 @@ using Lab.Api.Common.Endpoints;
 using Lab.Api.Common.Exceptions;
 using Lab.Api.Common.Messaging;
 using Lab.Api.Common.Persistence;
+using Lab.Api.Common.Security;
 using Lab.Api.Domain.Items;
 using Microsoft.EntityFrameworkCore;
 
@@ -45,7 +46,15 @@ public sealed class RenameItemHandler(AppDbContext db) : IRequestHandler<RenameI
             ?? throw new NotFoundException(nameof(Item), request.Id);
 
         item.Rename(request.Title);   // the business rule stays in the entity
-        await db.SaveChangesAsync(cancellationToken);
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException exception) when (exception.IsUniqueViolation())
+        {
+            throw new ConflictException($"Un élément porte déjà le titre « {item.Title} ».");
+        }
+
         return new RenameItemResponse(item.Id, item.Title);
     }
 }
@@ -56,11 +65,17 @@ public sealed class RenameItemEndpoint : IEndpoint
         app.MapPut("/items/{id:guid}/title", async (Guid id, RenameItemBody body, ISender sender, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await sender.SendAsync(new RenameItemCommand(id, body.Title), cancellationToken)))
             .WithName("RenameItem")
-            .WithTags("Items");
+            .WithTags("Items")
+            .RequireAuthorization(AuthorizationPolicies.ItemsWrite)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 }
 
 public sealed record RenameItemBody(string Title);
 ```
+
+`RequireAuthorization` is mandatory on a slice that writes: without it, `EndpointSecurityConventionTests` fails. `Produces...` describes the error responses in the OpenAPI document.
 
 Nothing else to wire: the endpoint, handler and validator are discovered at startup, and the pipeline (logging, validation) applies.
 
@@ -70,7 +85,7 @@ Nothing else to wire: the endpoint, handler and validator are discovered at star
 | --- | --- | --- |
 | The validator | `tests/Lab.UnitTests/Features/Items/RenameItem/RenameItemValidatorTests.cs` | Unit |
 | A new entity rule | `tests/Lab.UnitTests/Domain/Items/ItemTests.cs` | Unit |
-| The handler and endpoint (200, 400, 404) | `tests/Lab.IntegrationTests/Features/Items/ItemEndpointsTests.cs` | Integration (PostgreSQL) |
+| The handler and endpoint (200, 400, 401, 404, 409) | `tests/Lab.IntegrationTests/Features/Items/ItemEndpointsTests.cs`, with `factory.CreateWriterClient()` | Integration (PostgreSQL) |
 
 Also add a request to `src/Lab.Api/Lab.Api.http`.
 
@@ -79,8 +94,9 @@ Also add a request to `src/Lab.Api/Lab.Api.http`.
 1. **Entity**: `src/Lab.Api/Domain/Projects/Project.cs`. A private constructor for EF Core, a `Create` factory method, and state changed only through methods that check the rules and throw `DomainException`. Use `Item` as the model.
 2. **EF Core configuration**: `src/Lab.Api/Common/Persistence/Configurations/ProjectConfiguration.cs`, implementing `IEntityTypeConfiguration<Project>` (table, key, lengths, indexes). It is applied automatically.
 3. **DbSet**: add `public DbSet<Project> Projects => Set<Project>();` to `AppDbContext`.
-4. **Migration**: `dotnet ef migrations add AddProjects --project src/Lab.Api` (see [Persistence › Migrations](persistence.md#migrations)).
-5. **Slices**: `Features/Projects/CreateProject/CreateProject.cs`, `Features/Projects/GetProject/GetProject.cs`, following the model above.
+4. **Migration**: `dotnet ef migrations add AddProjects --project src/Lab.Api --output-dir Common/Persistence/Migrations` (see [Persistence › Migrations](persistence.md#migrations)). Without it, `MigrationTests` fails.
+5. **Permission**: add `ProjectsWrite = "projects:write"` to [`AuthorizationPolicies`](../../src/Lab.Api/Common/Security/AuthorizationPolicies.cs) and its policy in `AddSecurity` (see [Security](security.md#authorization-one-scope-per-permission)).
+6. **Slices**: `Features/Projects/CreateProject/CreateProject.cs`, `Features/Projects/GetProject/GetProject.cs`, following the model above.
 
 ## Rules
 
@@ -90,3 +106,4 @@ The architecture tests enforce them:
 - Exactly one handler per message and one endpoint per slice (`<UseCase>Endpoint`), inside the slice.
 - No reference to another slice. Shared code moves to `Domain/` or `Common/` (see [Architecture › Sharing code between slices](architecture.md#sharing-code-between-slices)).
 - Endpoints go through `ISender`.
+- An endpoint that writes (`POST`, `PUT`, `PATCH`, `DELETE`) requires authorization.

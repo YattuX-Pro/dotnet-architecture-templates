@@ -39,3 +39,9 @@ dotnet_naming_style.underscore_camel.capitalization = camel_case
 # Les noms de tests utilisent des underscores
 [tests/**.cs]
 dotnet_diagnostic.CA1707.severity = none
+
+# Migrations EF Core : code généré par « dotnet ef migrations add », jamais retouché à la main
+[**/Migrations/*.cs]
+generated_code = true
+charset = unset
+dotnet_diagnostic.IDE0161.severity = none
