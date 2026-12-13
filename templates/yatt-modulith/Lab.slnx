@@ -10,6 +10,7 @@
   </Folder>
   <Folder Name="/src/Modules/Orders/">
     <Project Path="src/Modules/Orders/Lab.Modules.Orders/Lab.Modules.Orders.csproj" />
+    <Project Path="src/Modules/Orders/Lab.Modules.Orders.Contracts/Lab.Modules.Orders.Contracts.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Lab.UnitTests/Lab.UnitTests.csproj" />

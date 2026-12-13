@@ -15,9 +15,12 @@ dotnet new yatt-modulith -o Contoso.Shop
 
 - **Isolated modules**: one project per module, all of whose types are `internal` except its `<Name>Module` entry point.
 - **Contracts between modules**: a module uses another module only through its `Contracts` project (interfaces and DTOs). The sample shows `Orders` querying `Catalog` through `ICatalogApi`.
-- **One schema per module**: one PostgreSQL database, with one `DbContext`, one schema and one migrations history per module, and no foreign keys across schemas.
+- **One schema per module**: one PostgreSQL database, with one `DbContext`, one schema, versioned EF Core migrations and one migrations history per module, and no foreign keys across schemas. Automatic retry on transient failures, uniqueness enforced by indexes, paged lists.
 - **Vertical slices in each module**: `Features/<UseCase>/<UseCase>.cs` groups endpoint, message, validator, handler and response, all discovered automatically.
+- **Events between modules**: `Orders` publishes `OrderPlacedIntegrationEvent`, `Catalog` reacts to it. Transactional outbox (no lost events), idempotent inbox (no duplicate handled), retries and end-to-end tracing.
 - **Shared kernel**: in-house mediator (`ISender`) with logging and validation, and an RFC 9457 `ProblemDetails` error contract shared by every module.
+- **Secure by default**: verified JWT tokens (`dotnet user-jwts` locally), scope-based authorization declared by each module (`catalog:write`, `orders:write`), rate limiting with 429 ProblemDetails, CORS closed except for listed origins.
+- **Observability**: OpenTelemetry traces, metrics and logs exported over OTLP, JSON logs in production, separate `/health/live` and `/health/ready` probes.
 - **Enforced boundaries**: the architecture tests fail the build when a module references another module's implementation, exposes a public type or shares a schema.
 - **Three test suites**: unit, architecture and integration (WebApplicationFactory + Testcontainers).
 - **Engineering baseline**: Central Package Management, nullable reference types, warnings as errors, Dockerfile, Docker Compose, GitHub Actions CI and Dependabot.
@@ -27,13 +30,17 @@ dotnet new yatt-modulith -o Contoso.Shop
 **Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and Docker.
 
 ```bash
-# API and PostgreSQL in containers
+# API, PostgreSQL and OpenTelemetry dashboard in containers
 docker compose -f deploy/docker-compose.yml up --build
-# API: http://localhost:8080   OpenAPI: /openapi/v1.json   Health: /health
+# API: http://localhost:8080   OpenAPI: /openapi/v1.json   Health: /health/live, /health/ready
+# Traces, metrics and logs: http://localhost:18888
 
 # Or the API on your machine, the database in Docker
 docker compose -f deploy/docker-compose.yml up -d db
 dotnet run --project src/Lab.Api        # http://localhost:5080
+
+# A token for write calls
+dotnet user-jwts create --project src/Lab.Api --scope catalog:write --scope orders:write
 
 # Build and test
 dotnet build Lab.slnx
@@ -50,11 +57,13 @@ flowchart LR
     Host --> Orders["Orders module<br/>orders schema"]
     Orders -->|ICatalogApi| Contracts["Catalog.Contracts"]
     Catalog -->|implements| Contracts
-    Catalog --> Shared["Lab.Shared<br/>mediator, behaviors, errors"]
+    Orders -->|publishes| OrdersContracts["Orders.Contracts<br/>OrderPlacedIntegrationEvent"]
+    Catalog -->|subscribes| OrdersContracts
+    Catalog --> Shared["Lab.Shared<br/>mediator, behaviors, errors,<br/>outbox, persistence, security"]
     Orders --> Shared
 ```
 
-The host composes the modules and owns shared HTTP concerns. Each module registers its database, handlers, validators and endpoints. A module knows other modules only through their contracts.
+The host composes the modules and owns shared HTTP concerns. Each module registers its database, handlers, validators, endpoints, permissions and event subscriptions. A module knows other modules only through their contracts: interfaces for synchronous calls, integration events for the rest.
 
 Details: [docs/en/architecture.md](docs/en/architecture.md).
 
@@ -62,19 +71,22 @@ Details: [docs/en/architecture.md](docs/en/architecture.md).
 
 ```
 ├── src/
-│   ├── Lab.Api/                            Host: Program.cs, exception handlers, Dockerfile
-│   ├── Lab.Shared/                         Kernel: mediator, behaviors, endpoints, exceptions, module database
+│   ├── Lab.Api/                            Host: Program.cs, exceptions, security, rate limiting, observability
+│   ├── Lab.Shared/                         Kernel: mediator, behaviors, endpoints, exceptions, persistence,
+│   │                                       outbox and inbox, paging, module base
 │   └── Modules/
 │       ├── Catalog/
-│       │   ├── Lab.Modules.Catalog/            Slices, Domain, CatalogDbContext, contract implementation
+│       │   ├── Lab.Modules.Catalog/            Slices, Domain, CatalogDbContext and migrations, contract, subscriptions
 │       │   └── Lab.Modules.Catalog.Contracts/  ICatalogApi, CatalogItem
 │       └── Orders/
-│           └── Lab.Modules.Orders/             Slices, Domain, OrdersDbContext
+│           ├── Lab.Modules.Orders/             Slices, Domain, OrdersDbContext and migrations
+│           └── Lab.Modules.Orders.Contracts/   OrderPlacedIntegrationEvent
 ├── tests/
 │   ├── Lab.UnitTests/                      Kernel, module entities and validators
 │   ├── Lab.ArchitectureTests/              Module boundaries, schemas, slices
-│   └── Lab.IntegrationTests/               Modules end to end against PostgreSQL (Testcontainers)
-├── deploy/docker-compose.yml               API + PostgreSQL for local runs
+│   └── Lab.IntegrationTests/               Modules end to end against PostgreSQL (Testcontainers),
+│                                           events, security, health, migrations
+├── deploy/docker-compose.yml               API + PostgreSQL + OpenTelemetry dashboard
 └── docs/                                   Reference documentation and ADRs
 ```
 
@@ -84,6 +96,7 @@ Details: [docs/en/architecture.md](docs/en/architecture.md).
 
 - **A use case**: a `Features/<UseCase>/<UseCase>.cs` file in the module that owns the data.
 - **A call to another module**: a method in its `Contracts` project, implemented in its `PublicApi/` folder.
+- **Notifying other modules**: a `<Fact>IntegrationEvent` in the `Contracts` project, published with `db.AddIntegrationEvent(...)`, handled by a handler in the subscribing module's `IntegrationEvents/` folder.
 - **A module**: a `Lab.Modules.<Name>` project, a `<Name>Module` class, a `DbContext` in its own schema, and one line in `Program.cs`.
 
 Full guide: [docs/en/adding-a-feature.md](docs/en/adding-a-feature.md).
@@ -95,7 +108,10 @@ Full guide: [docs/en/adding-a-feature.md](docs/en/adding-a-feature.md).
 | [Getting started](docs/en/getting-started.md) | Install, generate, run, first steps |
 | [Architecture](docs/en/architecture.md) | Host, kernel, modules, contracts, schemas, enforced rules |
 | [Adding a feature](docs/en/adding-a-feature.md) | New slice, calling another module, new module |
-| [Persistence](docs/en/persistence.md) | One `DbContext` and one schema per module, migrations |
+| [Persistence](docs/en/persistence.md) | One `DbContext` and one schema per module, paging, per-module migrations |
+| [Integration events](docs/en/integration-events.md) | Outbox, inbox, eventual consistency, retries |
+| [Security](docs/en/security.md) | JWT tokens, per-module scopes, rate limiting, CORS |
+| [Observability](docs/en/observability.md) | OpenTelemetry, structured logs, health probes |
 | [Error handling](docs/en/error-handling.md) | Exception types, ProblemDetails contract |
 | [Testing](docs/en/testing.md) | Test suites, Testcontainers, coverage |
 | [Configuration](docs/en/configuration.md) | Settings, environments, Docker, build and packages |
@@ -109,6 +125,8 @@ Full guide: [docs/en/adding-a-feature.md](docs/en/adding-a-feature.md).
 | Runtime | .NET 10, ASP.NET Core Minimal APIs |
 | Persistence | EF Core 10, Npgsql, PostgreSQL 17 (one schema per module) |
 | Validation | FluentValidation 12 |
+| Security | JWT Bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`), ASP.NET Core rate limiting |
+| Observability | OpenTelemetry (OTLP), Aspire dashboard locally |
 | API description | `Microsoft.AspNetCore.OpenApi` |
 | Testing | xUnit v3 on Microsoft.Testing.Platform, Shouldly, NetArchTest, Testcontainers |
 | Delivery | Multi-stage Docker image, Docker Compose, GitHub Actions, Dependabot |

@@ -5,6 +5,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Lab.Shared\Lab.Shared.csproj" />
     <ProjectReference Include="..\Lab.Modules.Catalog.Contracts\Lab.Modules.Catalog.Contracts.csproj" />
+    <!-- Les événements publiés par Orders, auxquels Catalog s'abonne. -->
+    <ProjectReference Include="..\..\Orders\Lab.Modules.Orders.Contracts\Lab.Modules.Orders.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Lab.UnitTests" />

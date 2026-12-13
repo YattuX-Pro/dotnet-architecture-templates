@@ -17,6 +17,12 @@ internal sealed class Item
 
     public DateTimeOffset CreatedAt { get; private set; }
 
+    /// <summary>
+    /// Quantité totale commandée, mise à jour à la réception de l'événement OrderPlaced du module Orders.
+    /// Elle peut avoir quelques instants de retard sur les commandes : c'est la cohérence à terme.
+    /// </summary>
+    public int OrderedQuantity { get; private set; }
+
     // Constructeur réservé à EF Core.
     private Item()
     {
@@ -31,6 +37,16 @@ internal sealed class Item
         };
         item.Rename(title);
         return item;
+    }
+
+    public void RecordOrder(int quantity)
+    {
+        if (quantity < 1)
+        {
+            throw new DomainException("La quantité commandée doit être positive.");
+        }
+
+        OrderedQuantity += quantity;
     }
 
     public void Rename(string title)

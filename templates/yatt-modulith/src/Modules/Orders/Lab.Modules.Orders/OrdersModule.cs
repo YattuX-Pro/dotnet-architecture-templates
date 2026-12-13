@@ -1,6 +1,7 @@
 using Lab.Modules.Orders.Persistence;
 using Lab.Shared.Modules;
 using Lab.Shared.Persistence;
+using Lab.Shared.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -8,7 +9,8 @@ namespace Lab.Modules.Orders;
 
 /// <summary>
 /// Point d'entrée du module Orders : le seul type public du projet.
-/// Il utilise le module Catalog uniquement par son contrat (ICatalogApi).
+/// Il utilise le module Catalog uniquement par son contrat (ICatalogApi), et publie ses propres événements
+/// (OrderPlacedIntegrationEvent) sans savoir qui les écoute.
 /// </summary>
 public static class OrdersModule
 {
@@ -19,6 +21,7 @@ public static class OrdersModule
     {
         services.AddModuleDatabase<OrdersDbContext>(configuration, Schema);
         services.AddModuleComponents(typeof(OrdersModule).Assembly);
+        services.AddAuthorizationBuilder().AddScopePolicy(OrdersPermissions.Write);
         return services;
     }
 }
