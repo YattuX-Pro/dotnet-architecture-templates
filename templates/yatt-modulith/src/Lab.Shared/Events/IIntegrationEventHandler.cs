@@ -12,6 +12,3 @@ public interface IIntegrationEventHandler<in TEvent>
 {
     Task HandleAsync(TEvent integrationEvent, IntegrationEventContext context, CancellationToken cancellationToken);
 }
-
-/// <summary>Identité de l'événement livré : son identifiant (stable d'une tentative à l'autre) et sa date.</summary>
-public sealed record IntegrationEventContext(Guid MessageId, DateTimeOffset OccurredAt);

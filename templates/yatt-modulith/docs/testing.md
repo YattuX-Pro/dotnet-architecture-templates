@@ -9,7 +9,7 @@ dotnet test --solution Lab.slnx
 | Suite | Périmètre | Docker requis |
 | --- | --- | --- |
 | [`Lab.UnitTests`](../tests/Lab.UnitTests) | Noyau partagé (médiateur, behaviors, enregistrement des modules, scopes, pagination, outbox), entités et validateurs de chaque module | Non |
-| [`Lab.ArchitectureTests`](../tests/Lab.ArchitectureTests) | Frontières entre modules, schémas, structure des slices, outbox et inbox, migrations, événements | Non |
+| [`Lab.ArchitectureTests`](../tests/Lab.ArchitectureTests) | Frontières entre modules, schémas, structure des slices, un type par fichier, outbox et inbox, migrations, événements | Non |
 | [`Lab.IntegrationTests`](../tests/Lab.IntegrationTests) | Modules de bout en bout (HTTP, appels entre modules, PostgreSQL), événements, contrat d'erreur, sécurité, santé, migrations | Oui, pour les tests basés sur Testcontainers |
 
 Les trois suites utilisent xUnit v3 sur Microsoft.Testing.Platform et Shouldly. Les types des modules étant `internal`, chaque module déclare `InternalsVisibleTo` pour les trois projets de tests.

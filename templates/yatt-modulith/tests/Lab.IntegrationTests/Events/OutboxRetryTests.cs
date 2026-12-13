@@ -1,33 +1,10 @@
 using System.Net.Http.Json;
 using Lab.IntegrationTests.Fixtures;
 using Lab.Modules.Catalog.Features.CreateItem;
-using Lab.Modules.Orders.Contracts;
 using Lab.Modules.Orders.Features.PlaceOrder;
-using Lab.Shared.Events;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace Lab.IntegrationTests.Events;
-
-/// <summary>Une API avec, en plus, un abonné à OrderPlaced qui échoue toujours, et deux tentatives au plus.</summary>
-public sealed class FailingSubscriberApiFactory : ApiFactory
-{
-    protected override void ConfigureWebHost(IWebHostBuilder builder)
-    {
-        base.ConfigureWebHost(builder);
-        builder.UseSetting("Outbox:MaxAttempts", "2");
-        builder.ConfigureTestServices(services =>
-            services.AddScoped<IIntegrationEventHandler<OrderPlacedIntegrationEvent>, AlwaysFailingHandler>());
-    }
-
-    private sealed class AlwaysFailingHandler : IIntegrationEventHandler<OrderPlacedIntegrationEvent>
-    {
-        public Task HandleAsync(OrderPlacedIntegrationEvent integrationEvent, IntegrationEventContext context, CancellationToken cancellationToken) =>
-            throw new InvalidOperationException("Service de notification indisponible.");
-    }
-}
 
 // Quand un abonné échoue, l'événement n'est pas perdu : il est retenté, puis mis de côté avec son erreur.
 public sealed class OutboxRetryTests(FailingSubscriberApiFactory factory) : IClassFixture<FailingSubscriberApiFactory>

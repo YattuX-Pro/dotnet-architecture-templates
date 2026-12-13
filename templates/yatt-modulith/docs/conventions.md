@@ -6,8 +6,8 @@
 
 - Un projet par module (`Lab.Modules.<Nom>`) et, si un autre module en a besoin, un projet de contrats (`Lab.Modules.<Nom>.Contracts`).
 - Dans un module, tout est `internal` sauf la classe `<Nom>Module`, qui expose `Add<Nom>Module()` et la constante `Schema`.
-- Dans un module : `Features/<Cas>/<Cas>.cs` pour chaque slice (message, réponse, validateur, handler, endpoint dans un fichier), `Domain/` pour les entités, `Persistence/` pour le `DbContext` et ses configurations, `PublicApi/` pour l'implémentation des contrats.
-- Hors des fichiers de slice, un type par fichier, et le fichier porte le nom du type.
+- Dans un module : `Features/<Cas>/` pour chaque slice, avec un fichier par type (commande ou requête, DTO, validateur, handler, endpoint), `Domain/` pour les entités, `Persistence/` pour le `DbContext` et ses configurations, `PublicApi/` pour l'implémentation des contrats.
+- Un type par fichier, partout, et le fichier porte le nom du type. Pas d'exception, slices comprises.
 - Namespaces de portée fichier (file-scoped) ; le namespace correspond au chemin du dossier.
 - `Lab.Shared` ne contient que du code technique utile à plusieurs modules ; aucune règle métier.
 

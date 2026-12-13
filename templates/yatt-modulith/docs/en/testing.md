@@ -9,7 +9,7 @@ dotnet test --solution Lab.slnx
 | Suite | Scope | Needs Docker |
 | --- | --- | --- |
 | [`Lab.UnitTests`](../../tests/Lab.UnitTests) | Shared kernel (mediator, behaviors, module registration, scopes, paging, outbox), each module's entities and validators | No |
-| [`Lab.ArchitectureTests`](../../tests/Lab.ArchitectureTests) | Module boundaries, schemas, slice structure, outbox and inbox, migrations, events | No |
+| [`Lab.ArchitectureTests`](../../tests/Lab.ArchitectureTests) | Module boundaries, schemas, slice structure, one type per file, outbox and inbox, migrations, events | No |
 | [`Lab.IntegrationTests`](../../tests/Lab.IntegrationTests) | Modules end to end (HTTP, calls between modules, PostgreSQL), events, error contract, security, health, migrations | Yes, for the Testcontainers-based tests |
 
 All three suites use xUnit v3 on Microsoft.Testing.Platform and Shouldly. Module types are `internal`, so each module declares `InternalsVisibleTo` for the three test projects.
