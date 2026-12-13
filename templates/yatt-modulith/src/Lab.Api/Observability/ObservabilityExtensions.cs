@@ -1,3 +1,4 @@
+using Lab.Shared.Events;
 using Npgsql;
 using OpenTelemetry;
 using OpenTelemetry.Logs;
@@ -33,7 +34,9 @@ public static class ObservabilityExtensions
                     // Les sondes de santé sont appelées toutes les quelques secondes : les tracer noierait les vraies requêtes.
                     options.Filter = context => !context.Request.Path.StartsWithSegments(HealthEndpoints.BasePath, StringComparison.OrdinalIgnoreCase))
                 .AddHttpClientInstrumentation()
-                .AddNpgsql())
+                .AddNpgsql()
+                // Une activité par événement livré entre modules (voir docs/integration-events.md).
+                .AddSource(IntegrationEventDiagnostics.ActivitySourceName))
             .WithMetrics(metrics => metrics
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()

@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Lab.Shared.Events;
 using Lab.Shared.Health;
 using Microsoft.EntityFrameworkCore;
@@ -25,7 +26,11 @@ public static class ModuleDatabaseExtensions
             connectionString,
             npgsql => npgsql
                 .MigrationsHistoryTable("__EFMigrationsHistory", schema)
-                .EnableRetryOnFailure()));
+                .EnableRetryOnFailure()
+                // Trace SQL seulement à l'intérieur d'une opération déjà tracée (requête HTTP, livraison d'événement) :
+                // sans ce filtre, la lecture de l'outbox chaque seconde remplirait l'outil de traces orphelines.
+                .ConfigureDataSource(dataSource => dataSource.ConfigureTracing(tracing =>
+                    tracing.ConfigureCommandFilter(_ => Activity.Current is not null)))));
         // Marquée « ready » : la base conditionne /health/ready, pas /health/live.
         services.AddHealthChecks().AddDbContextCheck<TContext>($"database-{schema}", tags: [HealthTags.Ready]);
         services.AddTransient<IModuleDatabaseMigrator, ModuleDatabaseMigrator<TContext>>();

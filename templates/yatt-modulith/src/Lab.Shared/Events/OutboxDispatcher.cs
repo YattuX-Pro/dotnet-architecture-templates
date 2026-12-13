@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Reflection;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -69,6 +70,10 @@ public sealed partial class OutboxDispatcher<TContext>(
             return;
         }
 
+        using var activity = IntegrationEventDiagnostics.Source.StartActivity($"deliver {eventType.Name}", ActivityKind.Consumer);
+        activity?.SetTag("messaging.message.id", message.Id);
+        activity?.SetTag("messaging.destination.name", eventType.FullName);
+
         try
         {
             var integrationEvent = JsonSerializer.Deserialize(message.Content, eventType, IntegrationEventSerialization.Options)
@@ -83,6 +88,7 @@ public sealed partial class OutboxDispatcher<TContext>(
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
             message.MarkFailed(exception);
+            activity?.SetStatus(ActivityStatusCode.Error, exception.Message);
             if (message.Attempts >= options.Value.MaxAttempts)
             {
                 LogAbandoned(logger, exception, message.Id, message.Type, message.Attempts);
