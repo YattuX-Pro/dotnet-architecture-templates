@@ -133,6 +133,7 @@ The architecture tests fail the build when a rule is broken:
 | Inside a module, a slice depends on no other slice | `ModuleSliceTests` |
 | Every type under `Features/` lives in a `Features/<UseCase>/` folder | `ModuleSliceTests` |
 | One type per file, named after the type, slices included (`src/` and `tests/`, migrations excepted) | `OneTypePerFileTests` |
+| Only `Lab.Api/Security` knows tokens and claims; modules know neither claims, nor authentication, nor `HttpContext` | `SecurityConventionTests` |
 | A slice exposes one endpoint, `<UseCase>Endpoint`; the message is named `<UseCase>Command` or `<UseCase>Query` and has exactly one handler next to it | `ModuleSliceTests` |
 | The validator lives in the slice of its message; endpoints go through `ISender` | `ModuleSliceTests` |
 

@@ -2,7 +2,7 @@
 
 [Français](../security.md) | **English**
 
-The API applies three protections by default: **JWT bearer authentication**, **scope-based authorization** on writes, and **rate limiting**. CORS is closed except for listed origins. The code is the same in every environment: only configuration changes.
+The API applies three protections by default: **JWT bearer authentication**, **permission-based authorization** on writes, and **rate limiting**. CORS is closed except for listed origins. The code is the same in every environment: only configuration changes.
 
 ## Authentication: JWT bearer tokens
 
@@ -41,13 +41,13 @@ curl -X POST http://localhost:5080/items \
 
 With Docker Compose, the containerized API reads the same user secrets, mounted read-only from `~/.microsoft/usersecrets` (on Windows, set `USER_SECRETS_DIR=%APPDATA%\Microsoft\UserSecrets`). This mount and the container's `root` user are for the local demo only.
 
-## Authorization: one scope per permission
+## Authorization: one policy per permission
 
-Being authenticated is not enough to write: the token must carry the matching **scope**. Policies are declared in `AddSecurity` and named in [`AuthorizationPolicies`](../../src/Lab.Api/Common/Security/AuthorizationPolicies.cs):
+Being authenticated is not enough to write: the token must grant the matching **permission** (through a scope, a role... depending on the provider, see [Switching authentication servers](#switching-authentication-servers)). Policies are declared in `AddSecurity` with `AddPermissionPolicies` and named in [`AuthorizationPolicies`](../../src/Lab.Api/Common/Security/AuthorizationPolicies.cs):
 
 | Policy | Requires | Used by |
 | --- | --- | --- |
-| `items:write` | authenticated user and the `items:write` scope | `POST /items` |
+| `items:write` | authenticated user and the `items:write` permission | `POST /items` |
 
 A slice declares its policy on its endpoint:
 
@@ -59,8 +59,8 @@ app.MapPost("/items", ...)
 | Situation | Response |
 | --- | --- |
 | No token, expired or badly signed token | 401 ProblemDetails |
-| Valid token without the scope | 403 ProblemDetails |
-| Valid token with the scope | The slice runs |
+| Valid token without the permission | 403 ProblemDetails |
+| Valid token with the permission | The slice runs |
 
 Reads (`GET`) are public in the sample. To protect the whole API, add a `FallbackPolicy` in `AddSecurity`:
 
@@ -71,9 +71,87 @@ services.AddAuthorizationBuilder()
 
 **Safety net:** [`EndpointSecurityConventionTests`](../../tests/Lab.IntegrationTests/Security/EndpointSecurityConventionTests.cs) reads every registered route and fails if a `POST`, `PUT`, `PATCH` or `DELETE` endpoint requires no authorization. Forgetting `RequireAuthorization` on a new slice fails CI.
 
+## Switching authentication servers
+
+All security lives in one place: [`src/Lab.Api/Common/Security`](../../src/Lab.Api/Common/Security). Slices and the domain only see `ICurrentUser` and the permission names (`AuthorizationPolicies`). They never read a token, a claim or `HttpContext.User`: [`SecurityConventionTests`](../../tests/Lab.ArchitectureTests/Conventions/SecurityConventionTests.cs) fails the build otherwise.
+
+The code knows no provider in particular. Keycloak, Microsoft Entra ID, Auth0, Okta or any OpenID Connect server plugs in through **configuration**:
+
+```
+token ──► AddJwtBearer ──────────────► ClaimsMappingTransformation ──► application claims ──────► policies, ICurrentUser,
+          signature, iss, aud, exp     reads Authentication:Claims      app:user_id, app:permission    rate limiting
+          (Authentication:Schemes:Bearer)
+```
+
+| File in `Security` | Purpose |
+| --- | --- |
+| `SecurityExtensions.cs` | Wires everything: JWT, claims mapping, current user, CORS |
+| `ClaimsMappingOptions.cs` | The `Authentication:Claims` section, validated at startup |
+| `ClaimsMappingTransformation.cs` | Maps provider claims to `app:user_id` and `app:permission` claims |
+| `HttpCurrentUser.cs` | Implements `ICurrentUser` from those claims |
+
+### Configuration
+
+```json
+"Authentication": {
+  "Schemes": {
+    "Bearer": { "Authority": "https://<server>", "ValidAudiences": [ "<API identifier>" ] }
+  },
+  "Claims": {
+    "UserId": "sub",
+    "Permissions": [ "scope", "scp" ]
+  }
+}
+```
+
+`Permissions` lists the claims that grant permissions. They are read in order and combined, in any of these shapes:
+
+| Shape in the token | Example | Configuration |
+| --- | --- | --- |
+| Space-separated list | `"scope": "items:write profile"` | `"scope"` |
+| JSON array (or several claims with the same name) | `"permissions": ["items:write"]` | `"permissions"` |
+| Path inside a JSON claim | `"realm_access": { "roles": ["items:write"] }` | `"realm_access.roles"` |
+| Claim name containing dots | `"https://contoso.com/roles": ["items:write"]` | `"https://contoso.com/roles"` |
+
+An `app:…` claim carried by the token itself is ignored: only the claims computed by the mapping count.
+
+### Provider examples
+
+| Provider | `Authority` | `UserId` | `Permissions` | Note |
+| --- | --- | --- | --- | --- |
+| Keycloak | `https://<host>/realms/<realm>` | `sub` | `["scope"]` (client scopes), `["realm_access.roles"]` (realm roles) or `["resource_access.<client>.roles"]` (client roles) | Add an audience mapper to the client: without it, the token audience is `account` |
+| Microsoft Entra ID | `https://login.microsoftonline.com/<tenant>/v2.0` | `oid` | `["scp", "roles"]` | `scp`: delegated permissions (a user); `roles`: app roles (a service) |
+| Auth0 | `https://<tenant>.auth0.com/` | `sub` | `["permissions"]` or `["scope"]` | Enable RBAC and "Add Permissions in the Access Token" on the API |
+| Okta | `https://<domain>/oauth2/default` | `uid` | `["scp"]` | `sub` holds the login (often the email), `uid` the stable identifier |
+
+These values are starting points: check them against your provider's documentation and by decoding a test token. With environment variables, for Keycloak for example:
+
+```bash
+export Authentication__Schemes__Bearer__Authority="https://auth.contoso.com/realms/contoso"
+export Authentication__Schemes__Bearer__ValidAudiences__0="lab-api"
+export Authentication__Claims__Permissions__0="realm_access.roles"
+export Authentication__Claims__Permissions__1="scope"
+```
+
+A variable replaces one array element by index: redefine every element, otherwise those from `appsettings.json` remain.
+
+As long as these settings are enough, no code file changes. For a provider with truly unusual tokens (permissions fetched from an API, encrypted claims...), only `ClaimsMappingTransformation.cs` needs adapting.
+
+### Knowing the user in a slice
+
+Inject `ICurrentUser`, never `HttpContext`:
+
+```csharp
+internal sealed class ListMyOrdersHandler(OrdersDbContext db, ICurrentUser currentUser) : ...
+{
+    // currentUser.Id: stable identifier, whatever the provider
+    // currentUser.HasPermission("orders:read")
+}
+```
+
 ## Rate limiting
 
-[`RateLimitingExtensions`](../../src/Lab.Api/Common/RateLimiting/RateLimitingExtensions.cs) applies a fixed window per client: the authenticated user (`sub`), otherwise the IP address. Beyond the limit, the API answers **429** as ProblemDetails with a `Retry-After` header.
+[`RateLimitingExtensions`](../../src/Lab.Api/Common/RateLimiting/RateLimitingExtensions.cs) applies a fixed window per client: the authenticated user (`ICurrentUser.Id`), otherwise the IP address. Beyond the limit, the API answers **429** as ProblemDetails with a `Retry-After` header.
 
 | Key | Default | Purpose |
 | --- | --- | --- |

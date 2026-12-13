@@ -21,7 +21,7 @@ public static class OrdersModule
     {
         services.AddModuleDatabase<OrdersDbContext>(configuration, Schema);
         services.AddModuleComponents(typeof(OrdersModule).Assembly);
-        services.AddAuthorizationBuilder().AddScopePolicy(OrdersPermissions.Write);
+        services.AddPermissionPolicies(OrdersPermissions.Write);
         return services;
     }
 }

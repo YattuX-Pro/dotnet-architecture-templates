@@ -47,4 +47,18 @@ public static class TestJwt
             SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(SigningKey), SecurityAlgorithms.HmacSha256),
         });
     }
+
+    /// <summary>
+    /// Un jeton valide une heure qui porte exactement les claims données, sous leur forme JSON (texte, tableau, objet) :
+    /// de quoi imiter le jeton de n'importe quel serveur d'authentification.
+    /// </summary>
+    public static string CreateToken(IDictionary<string, object> claims) =>
+        new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Issuer = Issuer,
+            Audience = Audience,
+            Claims = claims,
+            Expires = DateTime.UtcNow.AddHours(1),
+            SigningCredentials = new SigningCredentials(new SymmetricSecurityKey(SigningKey), SecurityAlgorithms.HmacSha256),
+        });
 }

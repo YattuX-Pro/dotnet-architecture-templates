@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Threading.RateLimiting;
+using Lab.Api.Common.Security;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
@@ -39,9 +40,10 @@ public static class RateLimitingExtensions
     }
 
     // Derrière un reverse proxy, RemoteIpAddress est celle du proxy : configurez ForwardedHeaders (voir docs/security.md).
+    // L'utilisateur vient d'ICurrentUser : la limitation ne dépend pas de la forme des jetons.
     private static string PartitionKey(HttpContext context) =>
-        context.User.Identity?.IsAuthenticated == true
-            ? $"user:{context.User.FindFirst("sub")?.Value ?? context.User.Identity.Name}"
+        context.RequestServices.GetRequiredService<ICurrentUser>().Id is { } userId
+            ? $"user:{userId}"
             : $"ip:{context.Connection.RemoteIpAddress}";
 
     private static async ValueTask WriteProblemDetailsAsync(OnRejectedContext rejected, CancellationToken cancellationToken)

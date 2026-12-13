@@ -11,6 +11,7 @@
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Lab.Api\Lab.Api.csproj" />
     <ProjectReference Include="..\..\src\Lab.Shared\Lab.Shared.csproj" />
     <ProjectReference Include="..\..\src\Modules\Catalog\Lab.Modules.Catalog\Lab.Modules.Catalog.csproj" />
     <ProjectReference Include="..\..\src\Modules\Orders\Lab.Modules.Orders\Lab.Modules.Orders.csproj" />

@@ -133,6 +133,7 @@ Les tests d'architecture font échouer le build si une règle est violée :
 | Dans un module, une slice ne dépend d'aucune autre slice | `ModuleSliceTests` |
 | Tout type de `Features/` est dans un dossier `Features/<Cas>/` | `ModuleSliceTests` |
 | Un type par fichier, et le fichier porte le nom du type, slices comprises (`src/` et `tests/`, hors migrations) | `OneTypePerFileTests` |
+| Seul `Lab.Api/Security` connaît les jetons et les claims ; les modules ne connaissent ni les claims, ni l'authentification, ni `HttpContext` | `SecurityConventionTests` |
 | Une slice expose un seul endpoint, `<Cas>Endpoint` ; le message s'appelle `<Cas>Command` ou `<Cas>Query` et a un seul handler à côté de lui | `ModuleSliceTests` |
 | Le validateur est dans la slice de son message ; les endpoints passent par `ISender` | `ModuleSliceTests` |
 
