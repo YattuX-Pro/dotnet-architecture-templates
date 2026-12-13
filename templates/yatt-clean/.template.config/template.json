@@ -9,7 +9,7 @@
   ],
   "identity": "Yatt.Templates.CleanArchitecture",
   "name": "Yatt Clean Architecture (.NET 10)",
-  "description": ".NET 10 Minimal API with Clean Architecture (Domain, Application, Infrastructure, Api), in-house mediator, ProblemDetails, EF Core + PostgreSQL, unit/architecture/integration tests, Docker and GitHub Actions CI.",
+  "description": ".NET 10 Minimal API with Clean Architecture (Domain, Application, Infrastructure, Api), in-house mediator, ProblemDetails, EF Core + PostgreSQL with migrations, ASP.NET Core Identity + JWT authentication in a dedicated Identity project, unit/architecture/integration tests, Docker and GitHub Actions CI.",
   "shortName": "yatt-clean",
   "tags": {
     "language": "C#",
@@ -58,5 +58,8 @@
     }
   ],
   "postActions": [],
-  "groupIdentity": "Yatt.Templates.CleanArchitecture"
+  "groupIdentity": "Yatt.Templates.CleanArchitecture",
+  "guids": [
+    "632e1f75-c7ae-4e5c-a9b5-eeb466ad05a9"
+  ]
 }
