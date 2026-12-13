@@ -37,7 +37,7 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    await app.Services.EnsureDatabaseCreatedAsync();
+    await app.Services.MigrateDatabaseAsync();
 }
 
 app.MapHealthChecks("/health");
