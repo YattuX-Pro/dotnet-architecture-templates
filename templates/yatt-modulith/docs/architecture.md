@@ -44,9 +44,16 @@ src/Modules/Catalog/
 │   ├── CatalogModule.cs            Seul type public : AddCatalogModule(), le schéma « catalog », la politique d'écriture
 │   ├── CatalogPermissions.cs       Scopes du module (catalog:write)
 │   ├── Features/                   Une slice par cas d'utilisation
-│   │   ├── CreateItem/CreateItem.cs    POST /catalog/items (scope catalog:write)
-│   │   ├── GetItem/GetItem.cs          GET /catalog/items/{id}
-│   │   └── ListItems/ListItems.cs      GET /catalog/items?page=1&pageSize=20
+│   │   ├── CreateItem/                 POST /catalog/items (scope catalog:write)
+│   │   │   ├── CreateItemCommand.cs
+│   │   │   ├── CreateItemResponse.cs
+│   │   │   ├── CreateItemValidator.cs
+│   │   │   ├── CreateItemHandler.cs
+│   │   │   └── CreateItemEndpoint.cs
+│   │   ├── GetItem/                    GET /catalog/items/{id}
+│   │   │   └── GetItemQuery.cs, GetItemResponse.cs, GetItemHandler.cs, GetItemEndpoint.cs
+│   │   └── ListItems/                  GET /catalog/items?page=1&pageSize=20
+│   │       └── ListItemsQuery.cs, ItemSummary.cs, ListItemsValidator.cs, ListItemsHandler.cs, ListItemsEndpoint.cs
 │   ├── Domain/Item.cs              Entités et règles métier
 │   ├── IntegrationEvents/          Réactions aux événements des autres modules (OrderPlacedHandler)
 │   ├── Persistence/                CatalogDbContext, configurations EF Core, Migrations/
@@ -58,7 +65,7 @@ src/Modules/Catalog/
 
 Tout est `internal`, sauf la classe `<Nom>Module`. Les tests ont accès aux types internes par `InternalsVisibleTo`.
 
-À l'intérieur d'un module, chaque cas d'utilisation est une **vertical slice** : `Features/<Cas>/<Cas>.cs` contient `<Cas>Endpoint`, `<Cas>Command` ou `<Cas>Query`, `<Cas>Validator`, `<Cas>Handler` et `<Cas>Response`. Le handler utilise directement le `DbContext` du module. `AddModuleComponents()` découvre les handlers, validateurs et endpoints du module : ajouter une slice ne modifie aucun autre fichier.
+À l'intérieur d'un module, chaque cas d'utilisation est une **vertical slice** : le dossier `Features/<Cas>/` suit le pattern CQRS, avec un type par fichier nommé comme le type (`<Cas>Command.cs` ou `<Cas>Query.cs`, `<Cas>Response.cs` et les autres DTO, `<Cas>Validator.cs`, `<Cas>Handler.cs`, `<Cas>Endpoint.cs`). Ces fichiers partagent le namespace de la slice ([ADR-0005](adr/0005-one-type-per-file-in-slices.md)). Le handler utilise directement le `DbContext` du module. `AddModuleComponents()` découvre les handlers, validateurs et endpoints du module : ajouter une slice ne modifie aucun autre fichier.
 
 ## Communication entre modules
 
@@ -125,6 +132,7 @@ Les tests d'architecture font échouer le build si une règle est violée :
 | Aucun endpoint d'écriture sans autorisation | `EndpointSecurityConventionTests` (intégration) |
 | Dans un module, une slice ne dépend d'aucune autre slice | `ModuleSliceTests` |
 | Tout type de `Features/` est dans un dossier `Features/<Cas>/` | `ModuleSliceTests` |
+| Un type par fichier, et le fichier porte le nom du type, slices comprises (`src/` et `tests/`, hors migrations) | `OneTypePerFileTests` |
 | Une slice expose un seul endpoint, `<Cas>Endpoint` ; le message s'appelle `<Cas>Command` ou `<Cas>Query` et a un seul handler à côté de lui | `ModuleSliceTests` |
 | Le validateur est dans la slice de son message ; les endpoints passent par `ISender` | `ModuleSliceTests` |
 

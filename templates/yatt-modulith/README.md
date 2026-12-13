@@ -16,7 +16,7 @@ dotnet new yatt-modulith -o Contoso.Shop
 - **Modules isolés** : un projet par module, dont tous les types sont `internal` sauf son point d'entrée `<Nom>Module`.
 - **Contrats entre modules** : un module n'utilise un autre module que par son projet `Contracts` (interfaces et DTO). L'exemple montre `Orders` qui interroge `Catalog` par `ICatalogApi`.
 - **Un schéma par module** : une base PostgreSQL, un `DbContext`, un schéma, des migrations EF Core versionnées et un historique de migrations par module, sans clé étrangère entre schémas. Reprise automatique sur erreur transitoire, unicité garantie par index, listes paginées.
-- **Vertical slices dans chaque module** : `Features/<Cas>/<Cas>.cs` regroupe endpoint, message, validateur, handler et réponse, découverts automatiquement.
+- **Vertical slices dans chaque module** : le dossier `Features/<Cas>/` regroupe endpoint, message, validateur, handler et réponse, un fichier par type, découverts automatiquement.
 - **Événements entre modules** : `Orders` publie `OrderPlacedIntegrationEvent`, `Catalog` y réagit. Outbox transactionnel (aucun événement perdu), inbox idempotent (aucun doublon traité), nouvelles tentatives et traçage de bout en bout.
 - **Noyau partagé** : médiateur maison (`ISender`) avec journalisation et validation, contrat d'erreur `ProblemDetails` RFC 9457 commun à tous les modules.
 - **Sécurité par défaut** : jetons JWT vérifiés (`dotnet user-jwts` en local), autorisation par scope déclarée par chaque module (`catalog:write`, `orders:write`), limitation de débit avec 429 ProblemDetails, CORS fermé sauf origines listées.
@@ -94,7 +94,7 @@ Détails : [docs/architecture.md](docs/architecture.md).
 
 ## Ajouter une feature ou un module
 
-- **Un cas d'utilisation** : un fichier `Features/<Cas>/<Cas>.cs` dans le module qui possède les données.
+- **Un cas d'utilisation** : un dossier `Features/<Cas>/`, un fichier par type, dans le module qui possède les données.
 - **Un appel à un autre module** : une méthode dans son projet `Contracts`, implémentée dans son dossier `PublicApi/`.
 - **Prévenir les autres modules** : un événement `<Fait>IntegrationEvent` dans le projet `Contracts`, publié avec `db.AddIntegrationEvent(...)`, traité par un handler dans `IntegrationEvents/` du module abonné.
 - **Un module** : un projet `Lab.Modules.<Nom>`, une classe `<Nom>Module`, un `DbContext` dans son schéma, et une ligne dans `Program.cs`.

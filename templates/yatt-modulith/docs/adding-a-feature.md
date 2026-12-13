@@ -4,24 +4,42 @@
 
 ## Nouvelle slice dans un module
 
-Un cas d'utilisation, c'est une slice dans le module qui possède les données : `src/Modules/<Nom>/Lab.Modules.<Nom>/Features/<Cas>/<Cas>.cs`. Exemple, lister les commandes d'un article dans le module Orders :
+Un cas d'utilisation, c'est une slice dans le module qui possède les données : le dossier `src/Modules/<Nom>/Lab.Modules.<Nom>/Features/<Cas>/`, avec un fichier par type (pattern CQRS). Exemple, lister les commandes d'un article dans le module Orders, dans `Features/ListItemOrders/` :
+
+`ListItemOrdersQuery.cs`, la requête :
 
 ```csharp
-using Lab.Modules.Orders.Persistence;
-using Lab.Shared.Endpoints;
 using Lab.Shared.Messaging;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 
 namespace Lab.Modules.Orders.Features.ListItemOrders;
 
 internal sealed record ListItemOrdersQuery(Guid ItemId) : IRequest<ListItemOrdersResponse>;
+```
+
+`ListItemOrdersResponse.cs`, le DTO renvoyé :
+
+```csharp
+namespace Lab.Modules.Orders.Features.ListItemOrders;
 
 internal sealed record ListItemOrdersResponse(IReadOnlyList<ItemOrder> Orders);
+```
+
+`ItemOrder.cs`, un DTO de ligne :
+
+```csharp
+namespace Lab.Modules.Orders.Features.ListItemOrders;
 
 internal sealed record ItemOrder(Guid Id, int Quantity, DateTimeOffset PlacedAt);
+```
+
+`ListItemOrdersHandler.cs`, le cas d'utilisation :
+
+```csharp
+using Lab.Modules.Orders.Persistence;
+using Lab.Shared.Messaging;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lab.Modules.Orders.Features.ListItemOrders;
 
 internal sealed class ListItemOrdersHandler(OrdersDbContext db) : IRequestHandler<ListItemOrdersQuery, ListItemOrdersResponse>
 {
@@ -38,6 +56,18 @@ internal sealed class ListItemOrdersHandler(OrdersDbContext db) : IRequestHandle
         return new ListItemOrdersResponse(orders);
     }
 }
+```
+
+`ListItemOrdersEndpoint.cs`, la route HTTP :
+
+```csharp
+using Lab.Shared.Endpoints;
+using Lab.Shared.Messaging;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+
+namespace Lab.Modules.Orders.Features.ListItemOrders;
 
 internal sealed class ListItemOrdersEndpoint : IEndpoint
 {
@@ -48,10 +78,9 @@ internal sealed class ListItemOrdersEndpoint : IEndpoint
             .WithTags("Orders");
 }
 ```
-
 Tous les types sont `internal`. Rien d'autre à brancher : `AddModuleComponents()` trouve le handler et l'endpoint.
 
-Une liste qui peut grandir sans limite doit être paginée : prenez [`ListItems`](../src/Modules/Catalog/Lab.Modules.Catalog/Features/ListItems/ListItems.cs) comme modèle (`page`, `pageSize` bornée à `Paging.MaxPageSize`, `PagedResponse<T>`, ordre total).
+Une liste qui peut grandir sans limite doit être paginée : prenez [`ListItems`](../src/Modules/Catalog/Lab.Modules.Catalog/Features/ListItems/ListItemsHandler.cs) comme modèle (`page`, `pageSize` bornée à `Paging.MaxPageSize`, `PagedResponse<T>`, ordre total).
 
 ### Une slice d'écriture
 

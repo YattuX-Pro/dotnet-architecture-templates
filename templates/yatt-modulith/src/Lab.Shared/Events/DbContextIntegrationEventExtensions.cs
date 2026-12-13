@@ -21,8 +21,3 @@ public static class DbContextIntegrationEventExtensions
             now));
     }
 }
-
-internal static class IntegrationEventSerialization
-{
-    public static readonly JsonSerializerOptions Options = JsonSerializerOptions.Web;
-}

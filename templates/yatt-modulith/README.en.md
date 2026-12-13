@@ -16,7 +16,7 @@ dotnet new yatt-modulith -o Contoso.Shop
 - **Isolated modules**: one project per module, all of whose types are `internal` except its `<Name>Module` entry point.
 - **Contracts between modules**: a module uses another module only through its `Contracts` project (interfaces and DTOs). The sample shows `Orders` querying `Catalog` through `ICatalogApi`.
 - **One schema per module**: one PostgreSQL database, with one `DbContext`, one schema, versioned EF Core migrations and one migrations history per module, and no foreign keys across schemas. Automatic retry on transient failures, uniqueness enforced by indexes, paged lists.
-- **Vertical slices in each module**: `Features/<UseCase>/<UseCase>.cs` groups endpoint, message, validator, handler and response, all discovered automatically.
+- **Vertical slices in each module**: the `Features/<UseCase>/` folder groups endpoint, message, validator, handler and response, one file per type, all discovered automatically.
 - **Events between modules**: `Orders` publishes `OrderPlacedIntegrationEvent`, `Catalog` reacts to it. Transactional outbox (no lost events), idempotent inbox (no duplicate handled), retries and end-to-end tracing.
 - **Shared kernel**: in-house mediator (`ISender`) with logging and validation, and an RFC 9457 `ProblemDetails` error contract shared by every module.
 - **Secure by default**: verified JWT tokens (`dotnet user-jwts` locally), scope-based authorization declared by each module (`catalog:write`, `orders:write`), rate limiting with 429 ProblemDetails, CORS closed except for listed origins.
@@ -94,7 +94,7 @@ Details: [docs/en/architecture.md](docs/en/architecture.md).
 
 ## Adding a feature or a module
 
-- **A use case**: a `Features/<UseCase>/<UseCase>.cs` file in the module that owns the data.
+- **A use case**: a `Features/<UseCase>/` folder, one file per type, in the module that owns the data.
 - **A call to another module**: a method in its `Contracts` project, implemented in its `PublicApi/` folder.
 - **Notifying other modules**: a `<Fact>IntegrationEvent` in the `Contracts` project, published with `db.AddIntegrationEvent(...)`, handled by a handler in the subscribing module's `IntegrationEvents/` folder.
 - **A module**: a `Lab.Modules.<Name>` project, a `<Name>Module` class, a `DbContext` in its own schema, and one line in `Program.cs`.

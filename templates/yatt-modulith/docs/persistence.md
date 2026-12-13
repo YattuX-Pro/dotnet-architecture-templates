@@ -44,7 +44,7 @@ Ces règles permettent de déplacer un jour un module dans sa propre base, ou so
 ## Lectures
 
 - `AsNoTracking()` et projection directe vers la réponse avec `Select(...)`. `NotFoundException` si la ressource n'existe pas.
-- **Listes paginées** : [`ListItems`](../src/Modules/Catalog/Lab.Modules.Catalog/Features/ListItems/ListItems.cs) lit une page à la fois et renvoie un [`PagedResponse<T>`](../src/Lab.Shared/Pagination/PagedResponse.cs) (`items`, `page`, `pageSize`, `totalCount`, `totalPages`, `hasNextPage`). Le validateur borne `pageSize` à [`Paging.MaxPageSize`](../src/Lab.Shared/Pagination/Paging.cs) (100).
+- **Listes paginées** : [`ListItems`](../src/Modules/Catalog/Lab.Modules.Catalog/Features/ListItems/ListItemsHandler.cs) lit une page à la fois et renvoie un [`PagedResponse<T>`](../src/Lab.Shared/Pagination/PagedResponse.cs) (`items`, `page`, `pageSize`, `totalCount`, `totalPages`, `hasNextPage`). Le validateur borne `pageSize` à [`Paging.MaxPageSize`](../src/Lab.Shared/Pagination/Paging.cs) (100).
 - L'ordre d'une liste doit être total : `OrderByDescending(CreatedAt).ThenByDescending(Id)`. Sans clé de départage, deux lignes de même date peuvent changer de place entre deux pages.
 - La pagination par offset (`Skip`/`Take`) suffit pour quelques milliers de pages. Au-delà, ou pour un défilement infini, passez à la pagination par curseur (`WHERE (CreatedAt, Id) < (@dernierCreatedAt, @dernierId)`).
 

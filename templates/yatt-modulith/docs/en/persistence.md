@@ -44,7 +44,7 @@ These rules make it possible to move a module to its own database, or its own se
 ## Reads
 
 - `AsNoTracking()` and a direct projection to the response with `Select(...)`. `NotFoundException` when the resource does not exist.
-- **Paged lists**: [`ListItems`](../../src/Modules/Catalog/Lab.Modules.Catalog/Features/ListItems/ListItems.cs) reads one page at a time and returns a [`PagedResponse<T>`](../../src/Lab.Shared/Pagination/PagedResponse.cs) (`items`, `page`, `pageSize`, `totalCount`, `totalPages`, `hasNextPage`). The validator caps `pageSize` at [`Paging.MaxPageSize`](../../src/Lab.Shared/Pagination/Paging.cs) (100).
+- **Paged lists**: [`ListItems`](../../src/Modules/Catalog/Lab.Modules.Catalog/Features/ListItems/ListItemsHandler.cs) reads one page at a time and returns a [`PagedResponse<T>`](../../src/Lab.Shared/Pagination/PagedResponse.cs) (`items`, `page`, `pageSize`, `totalCount`, `totalPages`, `hasNextPage`). The validator caps `pageSize` at [`Paging.MaxPageSize`](../../src/Lab.Shared/Pagination/Paging.cs) (100).
 - A list order must be total: `OrderByDescending(CreatedAt).ThenByDescending(Id)`. Without a tie-breaker, two rows with the same date can swap places between pages.
 - Offset paging (`Skip`/`Take`) is fine for a few thousand pages. Beyond that, or for infinite scrolling, switch to cursor paging (`WHERE (CreatedAt, Id) < (@lastCreatedAt, @lastId)`).
 

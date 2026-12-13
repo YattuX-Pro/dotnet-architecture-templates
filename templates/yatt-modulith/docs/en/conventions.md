@@ -6,8 +6,8 @@
 
 - One project per module (`Lab.Modules.<Name>`) and, when another module needs it, a contracts project (`Lab.Modules.<Name>.Contracts`).
 - In a module, everything is `internal` except the `<Name>Module` class, which exposes `Add<Name>Module()` and the `Schema` constant.
-- In a module: `Features/<UseCase>/<UseCase>.cs` for each slice (message, response, validator, handler, endpoint in one file), `Domain/` for entities, `Persistence/` for the `DbContext` and its configurations, `PublicApi/` for the contract implementations.
-- Outside slice files, one type per file, named after the type.
+- In a module: `Features/<UseCase>/` for each slice, with one file per type (command or query, DTOs, validator, handler, endpoint), `Domain/` for entities, `Persistence/` for the `DbContext` and its configurations, `PublicApi/` for the contract implementations.
+- One type per file, everywhere, named after the type. No exception, slices included.
 - File-scoped namespaces; the namespace matches the folder path.
 - `Lab.Shared` holds only technical code used by several modules; no business rules.
 
