@@ -102,6 +102,12 @@ Un nouveau dossier dans `templates/` est pris en compte automatiquement par les 
 
 Les contributions sont les bienvenues. Lisez [CONTRIBUTING.md](CONTRIBUTING.md) pour le modèle de branches, les conventions de commit et les vérifications qu'une pull request doit passer.
 
+En participant au projet, vous acceptez de respecter le [code de conduite](CODE_OF_CONDUCT.md) (Contributor Covenant 2.1).
+
+## Sécurité
+
+Ne signalez jamais une faille de sécurité dans une issue publique. Utilisez le signalement privé de GitHub (onglet **Security**, puis **Report a vulnerability**). Les versions prises en charge et le déroulement d'un signalement sont décrits dans [SECURITY.md](SECURITY.md).
+
 ## Licence
 
 Publié sous [licence MIT](LICENSE).
