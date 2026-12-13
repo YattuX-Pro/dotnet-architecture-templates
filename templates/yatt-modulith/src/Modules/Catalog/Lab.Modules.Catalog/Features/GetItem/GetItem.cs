@@ -16,7 +16,8 @@ namespace Lab.Modules.Catalog.Features.GetItem;
 internal sealed record GetItemQuery(Guid Id) : IRequest<GetItemResponse>;
 
 /// <summary>L'élément demandé.</summary>
-internal sealed record GetItemResponse(Guid Id, string Title, DateTimeOffset CreatedAt);
+/// <param name="OrderedQuantity">Quantité totale commandée, tenue à jour par les événements du module Orders.</param>
+internal sealed record GetItemResponse(Guid Id, string Title, DateTimeOffset CreatedAt, int OrderedQuantity);
 
 /// <summary>
 /// Lit l'élément sans suivi des modifications et le projette en SQL vers la réponse.
@@ -31,7 +32,7 @@ internal sealed class GetItemHandler(CatalogDbContext db) : IRequestHandler<GetI
         return await db.Items
                 .AsNoTracking()
                 .Where(item => item.Id == request.Id)
-                .Select(item => new GetItemResponse(item.Id, item.Title, item.CreatedAt))
+                .Select(item => new GetItemResponse(item.Id, item.Title, item.CreatedAt, item.OrderedQuantity))
                 .SingleOrDefaultAsync(cancellationToken)
             ?? throw new NotFoundException(nameof(Item), request.Id);
     }
@@ -44,5 +45,6 @@ internal sealed class GetItemEndpoint : IEndpoint
         app.MapGet("/catalog/items/{id:guid}", async (Guid id, ISender sender, CancellationToken cancellationToken) =>
                 TypedResults.Ok(await sender.SendAsync(new GetItemQuery(id), cancellationToken)))
             .WithName("GetItem")
-            .WithTags("Catalog");
+            .WithTags("Catalog")
+            .ProducesProblem(StatusCodes.Status404NotFound);
 }

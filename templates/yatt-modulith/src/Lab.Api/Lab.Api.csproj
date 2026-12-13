@@ -1,5 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <!-- Hôte du monolithe : il compose les modules et gère ce qui est commun au HTTP (erreurs, OpenAPI, santé). -->
+  <!-- Hôte du monolithe : il compose les modules et gère ce qui est commun au HTTP
+       (erreurs, OpenAPI, santé, sécurité, limitation de débit, observabilité). -->
+  <PropertyGroup>
+    <!-- Coffre de secrets local (dotnet user-secrets, dotnet user-jwts). Régénéré pour chaque solution créée. -->
+    <UserSecretsId>7a3e9c1d-2b4f-4e8a-b6d0-9f1c3a5e7b24</UserSecretsId>
+  </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Lab.Shared\Lab.Shared.csproj" />
     <ProjectReference Include="..\Modules\Catalog\Lab.Modules.Catalog\Lab.Modules.Catalog.csproj" />
@@ -7,6 +12,13 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" />
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" />
+    <PackageReference Include="Npgsql.OpenTelemetry" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

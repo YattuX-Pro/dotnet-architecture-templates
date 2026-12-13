@@ -2,9 +2,12 @@ using FluentValidation;
 using Lab.Modules.Catalog;
 using Lab.Modules.Catalog.Features.CreateItem;
 using Lab.Modules.Catalog.Features.GetItem;
+using Lab.Modules.Catalog.IntegrationEvents;
 using Lab.Modules.Orders;
+using Lab.Modules.Orders.Contracts;
 using Lab.Modules.Orders.Features.PlaceOrder;
 using Lab.Shared.Endpoints;
+using Lab.Shared.Events;
 using Lab.Shared.Messaging;
 using Lab.Shared.Modules;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,5 +50,16 @@ public sealed class ModuleServiceCollectionExtensionsTests
         services.Where(service => service.ServiceType == typeof(IEndpoint))
             .Select(service => service.ImplementationType)
             .ShouldBeUnique();
+    }
+
+    [Fact]
+    public void Enregistre_les_handlers_d_evenements_et_leurs_abonnements()
+    {
+        var services = new ServiceCollection().AddModuleComponents(typeof(CatalogModule).Assembly);
+
+        services.ShouldContain(service => service.ServiceType == typeof(IIntegrationEventHandler<OrderPlacedIntegrationEvent>)
+            && service.ImplementationType == typeof(OrderPlacedHandler));
+        services.ShouldContain(service => service.ServiceType == typeof(IntegrationEventSubscription)
+            && ((IntegrationEventSubscription)service.ImplementationInstance!).EventType == typeof(OrderPlacedIntegrationEvent));
     }
 }

@@ -33,4 +33,25 @@ public sealed class ItemTests
 
         Should.Throw<DomainException>(() => Item.Create(title, Now));
     }
+
+    [Fact]
+    public void RecordOrder_additionne_les_quantites_commandees()
+    {
+        var item = Item.Create("Article", Now);
+
+        item.RecordOrder(2);
+        item.RecordOrder(3);
+
+        item.OrderedQuantity.ShouldBe(5);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void RecordOrder_refuse_une_quantite_non_positive(int quantity)
+    {
+        var item = Item.Create("Article", Now);
+
+        Should.Throw<DomainException>(() => item.RecordOrder(quantity)).Message.ShouldBe("La quantité commandée doit être positive.");
+    }
 }

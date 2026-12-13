@@ -8,19 +8,22 @@ La solution est un **monolithe modulaire** : une seule application, un seul dép
 
 ```mermaid
 flowchart TB
-    Host["Lab.Api (hôte)<br/>Program.cs, ProblemDetails, OpenAPI, santé"]
+    Host["Lab.Api (hôte)<br/>Program.cs, ProblemDetails, OpenAPI, santé,<br/>JWT, limitation de débit, OpenTelemetry"]
     subgraph Catalog["Module Catalog"]
         CatalogImpl["Lab.Modules.Catalog<br/>slices, Domain, CatalogDbContext (schéma catalog)"]
         CatalogContracts["Lab.Modules.Catalog.Contracts<br/>ICatalogApi, CatalogItem"]
     end
     subgraph Orders["Module Orders"]
         OrdersImpl["Lab.Modules.Orders<br/>slices, Domain, OrdersDbContext (schéma orders)"]
+        OrdersContracts["Lab.Modules.Orders.Contracts<br/>OrderPlacedIntegrationEvent"]
     end
-    Shared["Lab.Shared<br/>ISender, behaviors, IEndpoint, exceptions, base des modules"]
+    Shared["Lab.Shared<br/>ISender, behaviors, IEndpoint, exceptions, base des modules,<br/>persistance, outbox et inbox, pagination, scopes"]
     Host --> CatalogImpl
     Host --> OrdersImpl
     CatalogImpl -->|implémente| CatalogContracts
     OrdersImpl -->|utilise| CatalogContracts
+    OrdersImpl -->|publie| OrdersContracts
+    CatalogImpl -->|s'abonne| OrdersContracts
     CatalogImpl --> Shared
     OrdersImpl --> Shared
     Host --> Shared
@@ -28,22 +31,25 @@ flowchart TB
 
 | Projet | Rôle | Peut référencer |
 | --- | --- | --- |
-| `Lab.Api` | Hôte : compose les modules, gère ce qui est commun au HTTP | `Lab.Shared`, les modules |
-| `Lab.Shared` | Noyau partagé : médiateur, behaviors, endpoints, exceptions, enregistrement de la base d'un module | Aucun projet de la solution |
+| `Lab.Api` | Hôte : compose les modules, gère ce qui est commun au HTTP (erreurs, authentification, limitation de débit, CORS, télémétrie, sondes) | `Lab.Shared`, les modules |
+| `Lab.Shared` | Noyau partagé : médiateur, behaviors, endpoints, exceptions, base d'un module et ses migrations, outbox et inbox, pagination, politiques par scope | Aucun projet de la solution |
 | `Lab.Modules.<Nom>` | Un module : ses cas d'utilisation, son domaine, ses données | `Lab.Shared`, ses Contracts, les Contracts des autres modules |
-| `Lab.Modules.<Nom>.Contracts` | Ce que le module offre aux autres modules : interfaces et DTO | Rien |
+| `Lab.Modules.<Nom>.Contracts` | Ce que le module offre aux autres modules : interfaces, DTO et événements d'intégration | Rien |
 
 ## Un module
 
 ```
 src/Modules/Catalog/
 ├── Lab.Modules.Catalog/
-│   ├── CatalogModule.cs            Seul type public : AddCatalogModule() et le schéma « catalog »
+│   ├── CatalogModule.cs            Seul type public : AddCatalogModule(), le schéma « catalog », la politique d'écriture
+│   ├── CatalogPermissions.cs       Scopes du module (catalog:write)
 │   ├── Features/                   Une slice par cas d'utilisation
-│   │   ├── CreateItem/CreateItem.cs    POST /catalog/items
-│   │   └── GetItem/GetItem.cs          GET /catalog/items/{id}
+│   │   ├── CreateItem/CreateItem.cs    POST /catalog/items (scope catalog:write)
+│   │   ├── GetItem/GetItem.cs          GET /catalog/items/{id}
+│   │   └── ListItems/ListItems.cs      GET /catalog/items?page=1&pageSize=20
 │   ├── Domain/Item.cs              Entités et règles métier
-│   ├── Persistence/                CatalogDbContext, configurations EF Core
+│   ├── IntegrationEvents/          Réactions aux événements des autres modules (OrderPlacedHandler)
+│   ├── Persistence/                CatalogDbContext, configurations EF Core, Migrations/
 │   └── PublicApi/CatalogApi.cs     Implémentation de ICatalogApi
 └── Lab.Modules.Catalog.Contracts/
     ├── ICatalogApi.cs
@@ -76,11 +82,22 @@ sequenceDiagram
 - L'appel est synchrone et en mémoire : une simple méthode d'interface, résolue par l'injection de dépendances.
 - Le contrat ne renvoie que des DTO (`CatalogItem`), jamais une entité.
 - Le module qui consomme garde une copie des données dont il a besoin (`Order.ItemTitle`) : il ne relit pas le catalogue pour afficher une commande.
-- Une commande qui modifie deux modules n'est pas atomique. Quand un cas d'utilisation demande une cohérence entre modules, ajoutez des événements d'intégration avec un outbox plutôt qu'une transaction partagée.
+- Un `SaveChangesAsync` ne concerne qu'un module : il n'y a pas de transaction partagée entre modules.
+
+Pour **prévenir** les autres modules d'un fait sans les appeler, un module publie un **événement d'intégration**, défini dans son projet Contracts. L'événement est écrit dans l'outbox du module, dans la même transaction que le changement, puis livré en tâche de fond aux modules abonnés, qui le traitent une seule fois grâce à leur inbox. Dans l'exemple, `Orders` publie `OrderPlacedIntegrationEvent` et `Catalog` augmente la quantité commandée de l'article. Voir [Événements entre modules](integration-events.md) et l'[ADR-0004](adr/0004-integration-events-with-outbox.md).
+
+| Besoin | Mécanisme |
+| --- | --- |
+| La réponse d'un autre module conditionne la requête | Appel synchrone par une interface du contrat |
+| Un autre module doit réagir, plus tard, à un fait | Événement d'intégration (cohérence à terme) |
+
+## Sécurité
+
+L'hôte configure une seule fois l'authentification JWT, la limitation de débit et CORS. Chaque module déclare ses propres **permissions** (`catalog:write`, `orders:write`) dans sa méthode `Add<Nom>Module()` et les exige sur ses endpoints d'écriture : un jeton qui donne des droits sur un module n'en donne aucun sur un autre. Voir [Sécurité](security.md).
 
 ## Données
 
-Une seule base PostgreSQL, mais **un schéma par module** (`catalog`, `orders`) avec son propre `DbContext` et sa propre table d'historique des migrations. Aucune clé étrangère entre schémas. Voir [Persistance](persistence.md).
+Une seule base PostgreSQL, mais **un schéma par module** (`catalog`, `orders`) avec son propre `DbContext`, ses propres migrations, sa propre table d'historique des migrations et ses tables `outbox_messages` et `inbox_messages`. Aucune clé étrangère entre schémas. Voir [Persistance](persistence.md).
 
 ## Médiateur et pipeline
 
@@ -103,6 +120,9 @@ Les tests d'architecture font échouer le build si une règle est violée :
 | Un module n'expose que sa classe `<Nom>Module` | `ModuleBoundaryTests` |
 | Le domaine d'un module ne dépend ni d'EF Core, ni d'ASP.NET Core, ni de FluentValidation | `ModuleBoundaryTests` |
 | Chaque module a un seul `DbContext`, dans son propre schéma, et deux modules n'ont jamais le même schéma | `ModuleBoundaryTests` |
+| Chaque module a son outbox et son inbox ; ses migrations sont dans `Persistence/Migrations` | `ModuleBoundaryTests` |
+| Un module ne s'abonne qu'à des événements définis dans des Contracts ; ces événements sont des records immuables | `ModuleBoundaryTests` |
+| Aucun endpoint d'écriture sans autorisation | `EndpointSecurityConventionTests` (intégration) |
 | Dans un module, une slice ne dépend d'aucune autre slice | `ModuleSliceTests` |
 | Tout type de `Features/` est dans un dossier `Features/<Cas>/` | `ModuleSliceTests` |
 | Une slice expose un seul endpoint, `<Cas>Endpoint` ; le message s'appelle `<Cas>Command` ou `<Cas>Query` et a un seul handler à côté de lui | `ModuleSliceTests` |

@@ -7,7 +7,10 @@
 | [Getting started](getting-started.md) | Prerequisites, generating a solution, running locally, first steps |
 | [Architecture](architecture.md) | Host, shared kernel, modules, contracts, schemas, slices, enforced rules |
 | [Adding a feature](adding-a-feature.md) | New slice in a module; calling another module; new module |
-| [Persistence](persistence.md) | One `DbContext` and one schema per module, reads, writes, migrations |
+| [Persistence](persistence.md) | One `DbContext` and one schema per module, reads, writes, paging, per-module migrations |
+| [Integration events](integration-events.md) | Transactional outbox, idempotent inbox, eventual consistency, failures and retries |
+| [Security](security.md) | JWT tokens, scope-based authorization declared per module, rate limiting, CORS, middleware order |
+| [Observability](observability.md) | OpenTelemetry traces, metrics and logs, JSON logs, health probes |
 | [Error handling](error-handling.md) | Exception types, exception handlers, ProblemDetails contract |
 | [Testing](testing.md) | Unit, architecture and integration suites; Testcontainers; coverage |
 | [Configuration](configuration.md) | Settings, environments, ports, Docker, build settings, package management |

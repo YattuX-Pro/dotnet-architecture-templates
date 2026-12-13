@@ -9,7 +9,7 @@
   ],
   "identity": "Yatt.Templates.ModularMonolith",
   "name": "Yatt Modular Monolith (.NET 10)",
-  "description": ".NET 10 modular monolith: one host, independent modules (Catalog, Orders) with internal vertical slices, public Contracts projects for inter-module calls, one PostgreSQL schema per module, shared kernel (in-house mediator, behaviors, ProblemDetails), unit/architecture/integration tests, Docker and GitHub Actions CI.",
+  "description": ".NET 10 modular monolith: one host, independent modules (own project, own PostgreSQL schema and migrations, internal by default), synchronous calls through Contracts, integration events through a transactional outbox and idempotent inbox, vertical slices inside each module, JWT authentication and per-module scope policies, rate limiting, OpenTelemetry, health probes, ProblemDetails, unit/architecture/integration tests, Docker and GitHub Actions CI.",
   "shortName": "yatt-modulith",
   "tags": {
     "language": "C#",
@@ -58,5 +58,8 @@
     }
   ],
   "postActions": [],
-  "groupIdentity": "Yatt.Templates.ModularMonolith"
+  "groupIdentity": "Yatt.Templates.ModularMonolith",
+  "guids": [
+    "7a3e9c1d-2b4f-4e8a-b6d0-9f1c3a5e7b24"
+  ]
 }
