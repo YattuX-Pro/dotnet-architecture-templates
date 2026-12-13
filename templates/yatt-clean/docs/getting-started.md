@@ -38,31 +38,39 @@ docker compose -f deploy/docker-compose.yml up --build
 | Document OpenAPI | http://localhost:8080/openapi/v1.json |
 | Health check | http://localhost:8080/health |
 
-Le conteneur de l'API tourne avec `ASPNETCORE_ENVIRONMENT=Development` : le document OpenAPI est exposé et le schéma de la base est créé au démarrage.
+Le conteneur de l'API tourne avec `ASPNETCORE_ENVIRONMENT=Development` : le document OpenAPI est exposé et les migrations sont appliquées au démarrage. Compose fournit aussi une clé de signature JWT de démonstration.
 
 ### API sur la machine, base dans Docker
 
 ```bash
 docker compose -f deploy/docker-compose.yml up -d db
+dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)" --project src/Lab.Api   # une fois
 dotnet run --project src/Lab.Api
 ```
+
+La clé de signature des JWT n'est écrite dans aucun fichier du dépôt : sans elle, l'API refuse de démarrer et le message indique la commande ci-dessus. Voir [Authentification](authentication.md#configuration).
 
 Le profil de lancement `http` écoute sur http://localhost:5080 et utilise la chaîne de connexion de `appsettings.Development.json`, qui correspond à la base Compose.
 
 ### Essayer les endpoints
 
-[`src/Lab.Api/Lab.Api.http`](../src/Lab.Api/Lab.Api.http) contient une requête pour chaque scénario d'exemple (201, 400, 404, 409, santé). Il fonctionne dans Visual Studio, Rider et VS Code (REST Client).
+[`src/Lab.Api/Lab.Api.http`](../src/Lab.Api/Lab.Api.http) contient une requête pour chaque scénario d'exemple : inscription, connexion (le jeton est réutilisé par les requêtes suivantes), 201, 400, 401, 404, 409, santé. Il fonctionne dans Visual Studio, Rider et VS Code (REST Client).
 
 ```bash
-curl -i -X POST http://localhost:5080/items \
-  -H "Content-Type: application/json" \
-  -d '{ "title": "First item" }'
+curl -X POST http://localhost:5080/auth/register -H "Content-Type: application/json" \
+  -d '{ "email": "ada@example.com", "password": "Motdepasse1" }'
+
+TOKEN=$(curl -s -X POST http://localhost:5080/auth/login -H "Content-Type: application/json" \
+  -d '{ "email": "ada@example.com", "password": "Motdepasse1" }' | jq -r .accessToken)
+
+curl -i -X POST http://localhost:5080/items -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" -d '{ "title": "First item" }'
 ```
 
 ## Premières étapes sur une nouvelle solution
 
 1. **Remplacer l'agrégat d'exemple.** `Item` et ses cas d'utilisation `CreateItem` / `GetItem` existent pour montrer chaque convention de bout en bout. Renommez-les ou remplacez-les par votre premier agrégat en suivant [Ajouter une feature](adding-a-feature.md). Supprimez les tests et requêtes correspondants.
-2. **Passer aux migrations.** En Development, le schéma est créé avec `EnsureCreated` pour que l'exemple tourne sans configuration. Une fois votre modèle en place, ajoutez la première migration et retirez l'appel à `EnsureDatabaseCreatedAsync` de `Program.cs`. Voir [Persistance › Migrations](persistence.md#migrations).
-3. **Revoir la configuration.** Les identifiants de `appsettings.Development.json` et `deploy/docker-compose.yml` ne servent qu'en local. Fournissez les vraies chaînes de connexion par variables d'environnement ou par un coffre de secrets. Voir [Configuration](configuration.md).
+2. **Refaire la migration initiale.** Après avoir remplacé `Item`, supprimez `Lab.Infrastructure/Persistence/Migrations` et recréez `InitialCreate` pour votre modèle. Voir [Persistance › Migrations](persistence.md#migrations).
+3. **Revoir la configuration.** Les identifiants de `appsettings.Development.json` et `deploy/docker-compose.yml` ne servent qu'en local. Fournissez les vraies chaînes de connexion et la clé `Jwt:SigningKey` par variables d'environnement ou par un coffre de secrets, et adaptez `Jwt:Issuer` / `Jwt:Audience`. Voir [Configuration](configuration.md).
 4. **Adapter le README** pour décrire votre service, et documenter les décisions de conception importantes sous forme d'ADR dans [`docs/adr`](adr/README.md).
 5. **Adapter les messages destinés aux utilisateurs** si besoin. Les messages de validation et d'erreur de l'exemple sont en français ; remplacez-les par la langue de votre produit.

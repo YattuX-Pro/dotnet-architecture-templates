@@ -19,6 +19,7 @@ public sealed class FolderConventionTests
     private static readonly Assembly Domain = typeof(DomainException).Assembly;
     private static readonly Assembly Application = typeof(Lab.Application.DependencyInjection).Assembly;
     private static readonly Assembly Infrastructure = typeof(Lab.Infrastructure.DependencyInjection).Assembly;
+    private static readonly Assembly Identity = typeof(Lab.Identity.DependencyInjection).Assembly;
     private static readonly Assembly Api = typeof(Program).Assembly;
 
     // Calculé plutôt qu'écrit en dur : le nom « Lab » est remplacé quand on crée un projet avec le template.
@@ -35,6 +36,11 @@ public sealed class FolderConventionTests
         { "Infrastructure", "Repository",        ".Repositories" },
         { "Infrastructure", "Initializer",       ".Initializers" },
         { "Infrastructure", "UnitOfWork",        ".UnitsOfWork" },
+        { "Identity",       "DbContext",         ".Contexts" },
+        { "Identity",       "Initializer",       ".Initializers" },
+        { "Identity",       "Options",           ".Options" },
+        { "Identity",       "TokenService",      ".Tokens" },
+        { "Identity",       "Describer",         ".Localization" },
         { "Api",            "Endpoints",         ".Endpoints" },
         { "Api",            "ExceptionHandler",  ".ExceptionHandlers" },
     };
@@ -183,6 +189,7 @@ public sealed class FolderConventionTests
         "Domain" => Domain,
         "Application" => Application,
         "Infrastructure" => Infrastructure,
+        "Identity" => Identity,
         "Api" => Api,
         _ => throw new ArgumentOutOfRangeException(nameof(layer), layer, null),
     };

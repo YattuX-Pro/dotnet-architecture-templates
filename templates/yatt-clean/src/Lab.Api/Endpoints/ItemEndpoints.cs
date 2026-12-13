@@ -16,7 +16,9 @@ internal static class ItemEndpoints
         {
             var item = await sender.SendAsync(command, cancellationToken);
             return TypedResults.Created($"/items/{item.Id}", item);
-        });
+        })
+        // Écrire demande d'être connecté (401 sans jeton valide) ; lire reste ouvert à tous.
+        .RequireAuthorization();
 
         // Pas de « if (item is null) » ici : un élément introuvable lève NotFoundException,
         // et NotFoundExceptionHandler répond 404. L'endpoint ne décrit que le cas qui marche.

@@ -15,12 +15,14 @@ public sealed class ItemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     public async Task Post_puis_Get_renvoie_l_element_cree()
     {
         var ct = TestContext.Current.CancellationToken;
+        var writer = await factory.CreateAuthenticatedClientAsync(ct);
 
-        var created = await _client.PostAsJsonAsync("/items", new CreateItemCommand("Lab 01"), ct);
+        var created = await writer.PostAsJsonAsync("/items", new CreateItemCommand("Lab 01"), ct);
         created.StatusCode.ShouldBe(HttpStatusCode.Created);
         var item = await created.Content.ReadFromJsonAsync<CreateItemResponse>(ct);
         item.ShouldNotBeNull();
 
+        // La lecture reste ouverte à tous : le client anonyme peut relire l'élément.
         var fetched = await _client.GetFromJsonAsync<GetItemResponse>($"/items/{item.Id}", ct);
         fetched.ShouldNotBeNull();
         fetched.Title.ShouldBe("Lab 01");
@@ -30,8 +32,9 @@ public sealed class ItemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     public async Task Post_avec_un_titre_vide_renvoie_400_ProblemDetails()
     {
         var ct = TestContext.Current.CancellationToken;
+        var writer = await factory.CreateAuthenticatedClientAsync(ct);
 
-        var response = await _client.PostAsJsonAsync("/items", new CreateItemCommand(""), ct);
+        var response = await writer.PostAsJsonAsync("/items", new CreateItemCommand(""), ct);
 
         response.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
@@ -62,10 +65,11 @@ public sealed class ItemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
     public async Task Post_d_un_titre_deja_utilise_renvoie_409_ProblemDetails()
     {
         var ct = TestContext.Current.CancellationToken;
+        var writer = await factory.CreateAuthenticatedClientAsync(ct);
         var title = $"Doublon {Guid.NewGuid()}";
-        (await _client.PostAsJsonAsync("/items", new CreateItemCommand(title), ct)).StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await writer.PostAsJsonAsync("/items", new CreateItemCommand(title), ct)).StatusCode.ShouldBe(HttpStatusCode.Created);
 
-        var response = await _client.PostAsJsonAsync("/items", new CreateItemCommand(title), ct);
+        var response = await writer.PostAsJsonAsync("/items", new CreateItemCommand(title), ct);
 
         response.StatusCode.ShouldBe(HttpStatusCode.Conflict);
         response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
@@ -74,6 +78,17 @@ public sealed class ItemEndpointsTests(ApiFactory factory) : IClassFixture<ApiFa
         problem.Status.ShouldBe(409);
         problem.Detail.ShouldBe($"Un élément porte déjà le titre « {title} ».");
         problem.Extensions.ShouldContainKey("traceId");
+    }
+
+    [Fact]
+    public async Task Post_sans_jeton_renvoie_401_ProblemDetails()
+    {
+        var ct = TestContext.Current.CancellationToken;
+
+        var response = await _client.PostAsJsonAsync("/items", new CreateItemCommand("Anonyme"), ct);
+
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        response.Content.Headers.ContentType?.MediaType.ShouldBe("application/problem+json");
     }
 
     [Fact]

@@ -64,7 +64,7 @@ Les messages d'échec listent les types fautifs et indiquent la correction. Quan
 
 ### Contre PostgreSQL
 
-[`ApiFactory`](../tests/Lab.IntegrationTests/Fixtures/ApiFactory.cs) démarre un conteneur `postgres:17-alpine` avec Testcontainers, y fait pointer `ConnectionStrings:Database` et héberge l'API en mémoire avec `WebApplicationFactory<Program>`. Il est partagé par classe de tests via `IClassFixture<ApiFactory>` ; le schéma est créé au démarrage car la factory tourne en `Development`.
+[`ApiFactory`](../tests/Lab.IntegrationTests/Fixtures/ApiFactory.cs) démarre un conteneur `postgres:17-alpine` avec Testcontainers, y fait pointer `ConnectionStrings:Database` et héberge l'API en mémoire avec `WebApplicationFactory<Program>`. Il est partagé par classe de tests via `IClassFixture<ApiFactory>`  ; les migrations des deux contextes s'appliquent au démarrage car la factory tourne en `Development`. Elle fournit aussi une clé `Jwt:SigningKey` de test, et `CreateAuthenticatedClientAsync()` renvoie un client connecté : il crée un compte et obtient son jeton par les vrais endpoints `/auth/register` et `/auth/login`.
 
 - [`ItemEndpointsTests`](../tests/Lab.IntegrationTests/Endpoints/ItemEndpointsTests.cs) : aller-retour 201/200, 400, 404, 409, `/health`.
 - [`UnitOfWorkTests`](../tests/Lab.IntegrationTests/Persistence/UnitOfWorkTests.cs) : instances scoped, aucune écriture avant l'enregistrement, validation unique, commit et rollback des transactions. Chaque test écrit dans un scope d'injection et relit dans un autre.

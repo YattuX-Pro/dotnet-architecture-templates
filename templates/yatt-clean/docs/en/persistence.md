@@ -90,23 +90,48 @@ To add a repository, see [Adding a feature › Add a feature with a new aggregat
 
 ## Migrations
 
-In the `Development` environment, [`DatabaseInitializer.EnsureDatabaseCreatedAsync`](../../src/Lab.Infrastructure/Persistence/Initializers/DatabaseInitializer.cs) creates the schema at startup with `EnsureCreated`. This lets the sample run with no setup, but it is incompatible with migrations. Switch as soon as your model is stable:
+The schema is described by EF Core migrations, versioned with the code. Two contexts share the same database, each with its own migrations and history table:
+
+| Context | Migrations | Schema | History |
+| --- | --- | --- | --- |
+| [`AppDbContext`](../../src/Lab.Infrastructure/Persistence/Contexts/AppDbContext.cs) | [`Lab.Infrastructure/Persistence/Migrations`](../../src/Lab.Infrastructure/Persistence/Migrations) | `public` | `public.__EFMigrationsHistory` |
+| `AppIdentityDbContext` | [`Lab.Identity/Persistence/Migrations`](../../src/Lab.Identity/Persistence/Migrations) | `identity` | `identity.__EFMigrationsHistory` |
+
+The `InitialCreate` migration creates the `items` table; `InitialIdentity` creates the ASP.NET Core Identity tables (see [Authentication](authentication.md)).
+
+> Why no more `EnsureCreated`? `EnsureCreated` creates nothing when any table already exists: with two contexts, the second would never get its tables. And a database created that way cannot take migrations afterwards.
+
+### Adding a migration
+
+After each entity or configuration change:
 
 ```bash
 dotnet tool install --global dotnet-ef        # once per machine
 
-dotnet ef migrations add Initial \
-  --project src/Lab.Infrastructure \
-  --startup-project src/Lab.Api
+dotnet ef migrations add AddItemDescription \
+  --project src/Lab.Infrastructure --startup-project src/Lab.Api \
+  --context AppDbContext --output-dir Persistence/Migrations
 ```
 
-Then, in `Program.cs`, replace `EnsureDatabaseCreatedAsync()` with your migration strategy:
+Review the generated file before committing it: it is what will run against the database. For the Identity context, use `--project src/Lab.Identity` and `--context AppIdentityDbContext`. Files under `Migrations/` are generated code: `.editorconfig` excludes them from style rules.
+
+`MigrationTests` fails when a model changed without a migration (`HasPendingModelChanges`) or when a migration was not applied at startup.
+
+### Applying migrations
 
 | Strategy | When |
 | --- | --- |
-| `db.Database.MigrateAsync()` at startup, Development only | Local convenience |
+| `MigrateDatabaseAsync()` and `MigrateIdentityDatabaseAsync()` at startup, Development only (already in `Program.cs`) | Local convenience and integration tests |
 | `dotnet ef migrations bundle` run by the deployment pipeline | Recommended for shared environments |
 | `dotnet ef migrations script --idempotent` applied by a DBA or tool | Controlled production changes |
+
+Outside Development the API applies no migration: several instances migrating at startup would step on each other.
+
+```bash
+dotnet ef migrations bundle --project src/Lab.Infrastructure --startup-project src/Lab.Api --context AppDbContext -o efbundle-app
+dotnet ef migrations bundle --project src/Lab.Identity --startup-project src/Lab.Api --context AppIdentityDbContext -o efbundle-identity
+./efbundle-app --connection "Host=...;Database=...;Username=migrator;Password=..."
+```
 
 `Microsoft.EntityFrameworkCore.Design` is referenced by `Lab.Api` so it can act as the startup project.
 
