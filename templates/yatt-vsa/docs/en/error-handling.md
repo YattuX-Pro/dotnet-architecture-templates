@@ -21,7 +21,7 @@ Three other error responses come from the HTTP pipeline rather than from an exce
 | Status | Produced by | When |
 | --- | --- | --- |
 | 401 | Authentication + `UseStatusCodePages` | Missing, expired or invalid token on a protected endpoint |
-| 403 | Authorization + `UseStatusCodePages` | Valid token without the required scope |
+| 403 | Authorization + `UseStatusCodePages` | Valid token without the required permission |
 | 429 | Rate limiting (`OnRejected`) | Client quota exceeded; `Retry-After` header |
 
 See [Security](security.md).

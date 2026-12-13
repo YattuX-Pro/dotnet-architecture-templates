@@ -21,7 +21,7 @@ Trois autres réponses d'erreur ne viennent pas d'une exception, mais du pipelin
 | Statut | Produit par | Quand |
 | --- | --- | --- |
 | 401 | Authentification + `UseStatusCodePages` | Jeton absent, expiré ou invalide sur un endpoint protégé |
-| 403 | Autorisation + `UseStatusCodePages` | Jeton valide sans le scope exigé |
+| 403 | Autorisation + `UseStatusCodePages` | Jeton valide sans la permission exigée |
 | 429 | Limitation de débit (`OnRejected`) | Quota du client dépassé ; en-tête `Retry-After` |
 
 Voir [Sécurité](security.md).

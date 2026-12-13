@@ -22,6 +22,14 @@ dotnet new list yatt
 | Vertical Slice Architecture | `yatt-vsa` | APIs organized by use case: each slice groups endpoint, message, validator and handler in its own folder, one file per type, uses EF Core directly and depends on no other slice; JWT security independent of the identity provider | [templates/yatt-vsa](templates/yatt-vsa/README.en.md) |
 | Modular monolith | `yatt-modulith` | Applications split into independent modules (one project, one PostgreSQL schema and public contracts per module) in a single deployment, with vertical slices inside each module (one file per type), integration events between modules (outbox, inbox) and JWT security independent of the identity provider | [templates/yatt-modulith](templates/yatt-modulith/README.en.md) |
 
+## Which template should I choose?
+
+- **`yatt-vsa`** for most APIs: one team, independent use cases, shipping quickly. It is the recommended starting point when in doubt.
+- **`yatt-clean`** when business rules are rich and must outlive the frameworks, or when the API manages its own user accounts.
+- **`yatt-modulith`** when the product covers several business domains, several teams work on it, or you expect to extract services later.
+
+The [Choosing an architecture](docs/en/choosing-an-architecture.md) guide details the criteria (team and project size, trade-offs, common mistakes) and explains how to move from one template to another as the project evolves.
+
 ## What every template provides
 
 - A complete, buildable .NET 10 solution with an end-to-end sample to replace with your first use case.
@@ -62,7 +70,7 @@ The value of `-n` (or of `-o` when `-n` is omitted) replaces the `Lab.` prefix i
 ├── pack/
 │   ├── Yatt.Templates.csproj       Packaging project: packs every folder under templates/
 │   └── README.md                   README shown on nuget.org
-├── docs/                           Maintainer documentation: packaging, releasing, package ADRs
+├── docs/                           Architecture selection guide, maintainer documentation (packaging, releasing), package ADRs
 └── .github/workflows/
     ├── ci.yml                      Build and test the sources of every template
     └── template-package.yml        Pack, smoke-test every template, publish to nuget.org
@@ -83,6 +91,7 @@ A new folder under `templates/` is picked up automatically by both workflows and
 
 | Topic | Description |
 | --- | --- |
+| [Choosing an architecture](docs/en/choosing-an-architecture.md) | Why and when to choose `yatt-vsa`, `yatt-clean` or `yatt-modulith`, trade-offs, team size, moving from one to another |
 | [Packaging and releasing](docs/en/template-packaging.md) | Package layout, adding a template, local testing, CI, publishing to nuget.org |
 | [Architecture decision records](docs/adr/README.md) | Decisions about the package |
 | [Clean Architecture](templates/yatt-clean/docs/en/README.md) | Reference documentation of the `yatt-clean` template |

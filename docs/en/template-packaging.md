@@ -47,6 +47,7 @@ The `solutionPrefix` symbol applies two transforms to the name given with `-n`/`
 1. Create `templates/yatt-<style>/` with a `Lab.slnx` solution that builds and whose tests pass.
 2. Copy `.template.config/template.json` from an existing template, then change `identity`, `groupIdentity`, `name`, `shortName`, `description` and `classifications`.
 3. Add a row to the template table in [`README.md`](../../README.md), [`README.en.md`](../../README.en.md) and [`pack/README.md`](../../pack/README.md).
+4. Describe when to choose the template, its trade-offs and how to move to or from the others in [Choosing an architecture](choosing-an-architecture.md) and its French version, and link the guide from the template README.
 
 Both workflows and Dependabot pick up the new folder with no other change.
 

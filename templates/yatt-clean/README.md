@@ -11,6 +11,8 @@ dotnet new install Yatt.Templates
 dotnet new yatt-clean -o Contoso.Orders
 ```
 
+Pas sûr que ce soit le bon template ? Le guide [Choisir une architecture](https://github.com/YattuX-Pro/dotnet-architecture-templates/blob/main/docs/choosing-an-architecture.md) compare `yatt-clean`, `yatt-vsa` et `yatt-modulith` : quand choisir chacun, ses compromis, et comment passer de l'un à l'autre.
+
 ## Fonctionnalités
 
 - **Clean Architecture** en cinq projets (Domain, Application, Infrastructure, Identity, Api), avec une règle de dépendance vérifiée par les tests.

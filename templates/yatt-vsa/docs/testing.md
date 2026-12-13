@@ -8,8 +8,8 @@ dotnet test --solution Lab.slnx
 
 | Suite | Périmètre | Docker requis |
 | --- | --- | --- |
-| [`Lab.UnitTests`](../tests/Lab.UnitTests) | Entités, validateurs, behaviors, médiateur, découverte des endpoints, scopes, pagination | Non |
-| [`Lab.ArchitectureTests`](../tests/Lab.ArchitectureTests) | Isolation des slices, structure d'une slice, un type par fichier, dossiers de `Common/`, emplacement des migrations | Non |
+| [`Lab.UnitTests`](../tests/Lab.UnitTests) | Entités, validateurs, behaviors, médiateur, découverte des endpoints, permissions et mapping des claims, pagination | Non |
+| [`Lab.ArchitectureTests`](../tests/Lab.ArchitectureTests) | Isolation des slices, structure d'une slice, un type par fichier, sécurité confinée à `Common/Security`, dossiers de `Common/`, emplacement des migrations | Non |
 | [`Lab.IntegrationTests`](../tests/Lab.IntegrationTests) | Slices de bout en bout (HTTP, handler, PostgreSQL), contrat d'erreur, sécurité, santé, migrations | Oui, pour les tests basés sur Testcontainers |
 
 Les trois suites utilisent xUnit v3 sur Microsoft.Testing.Platform et Shouldly pour les assertions.

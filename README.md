@@ -22,6 +22,14 @@ dotnet new list yatt
 | Vertical Slice Architecture | `yatt-vsa` | API organisée par cas d'utilisation : chaque slice regroupe dans son dossier endpoint, message, validateur et handler, un fichier par type, accède directement à EF Core et ne dépend d'aucune autre slice ; sécurité JWT indépendante du fournisseur d'identité | [templates/yatt-vsa](templates/yatt-vsa/README.md) |
 | Monolithe modulaire | `yatt-modulith` | Application découpée en modules indépendants (un projet, un schéma PostgreSQL et des contrats publics par module) dans un seul déploiement, avec des vertical slices dans chaque module (un fichier par type), des événements entre modules (outbox, inbox) et une sécurité JWT indépendante du fournisseur d'identité | [templates/yatt-modulith](templates/yatt-modulith/README.md) |
 
+## Quel template choisir ?
+
+- **`yatt-vsa`** pour la plupart des API : une équipe, des cas d'utilisation indépendants, livrer vite. C'est le point de départ conseillé dans le doute.
+- **`yatt-clean`** quand les règles métier sont riches et doivent durer plus longtemps que les frameworks, ou quand l'API gère elle-même ses comptes utilisateurs.
+- **`yatt-modulith`** quand le produit couvre plusieurs domaines métier, que plusieurs équipes y travaillent, ou que vous pensez extraire des services plus tard.
+
+Le guide [Choisir une architecture](docs/choosing-an-architecture.md) détaille les critères (taille de l'équipe et du projet, compromis, erreurs fréquentes) et explique comment passer d'un template à l'autre quand le projet évolue.
+
 ## Ce que chaque template fournit
 
 - Une solution .NET 10 complète et compilable, avec un exemple de bout en bout à remplacer par votre premier cas d'utilisation.
@@ -62,7 +70,7 @@ Le nom passé à `-n` (ou à `-o` si `-n` est absent) remplace le préfixe `Lab.
 ├── pack/
 │   ├── Yatt.Templates.csproj       Projet de packaging : emballe tous les dossiers de templates/
 │   └── README.md                   README affiché sur nuget.org
-├── docs/                           Documentation des mainteneurs : packaging, publication, ADR du package
+├── docs/                           Guide de choix d'architecture, documentation des mainteneurs (packaging, publication), ADR du package
 └── .github/workflows/
     ├── ci.yml                      Build et tests des sources de chaque template
     └── template-package.yml        Package, test de fumée de chaque template, publication sur nuget.org
@@ -83,6 +91,7 @@ Un nouveau dossier dans `templates/` est pris en compte automatiquement par les 
 
 | Sujet | Description |
 | --- | --- |
+| [Choisir une architecture](docs/choosing-an-architecture.md) | Pourquoi et quand choisir `yatt-vsa`, `yatt-clean` ou `yatt-modulith`, compromis, taille d'équipe, passage de l'un à l'autre |
 | [Packaging et publication](docs/template-packaging.md) | Structure du package, ajout d'un template, test local, CI, publication sur nuget.org |
 | [Architecture decision records](docs/adr/README.md) | Décisions qui concernent le package (en anglais) |
 | [Clean Architecture](templates/yatt-clean/docs/README.md) | Documentation de référence du template `yatt-clean` |
