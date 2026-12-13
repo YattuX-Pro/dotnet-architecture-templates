@@ -102,6 +102,12 @@ A new folder under `templates/` is picked up automatically by both workflows and
 
 Contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) for the branching model, commit conventions and the checks a pull request must pass.
 
+By taking part in the project, you agree to follow the [code of conduct](CODE_OF_CONDUCT.md) (Contributor Covenant 2.1).
+
+## Security
+
+Never report a security vulnerability in a public issue. Use GitHub private reporting (**Security** tab, then **Report a vulnerability**). Supported versions and how a report is handled are described in [SECURITY.md](SECURITY.md).
+
 ## License
 
 Released under the [MIT License](LICENSE).

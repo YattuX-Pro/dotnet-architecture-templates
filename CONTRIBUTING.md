@@ -2,6 +2,8 @@
 
 Thank you for considering a contribution. This document describes how changes are proposed and what a pull request must satisfy.
 
+Everyone taking part in the project must follow the [code of conduct](CODE_OF_CONDUCT.md). To report a security vulnerability, do not open an issue: follow [SECURITY.md](SECURITY.md).
+
 ## Prerequisites
 
 - .NET SDK 10 (see [`global.json`](global.json))
