@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | .NET SDK | 10.0.100 or a later feature band (see [`global.json`](../../global.json)) | Build, run, test |
 | Docker | Any recent Docker Engine or Docker Desktop | Local PostgreSQL, Testcontainers in integration tests, container image |
-| `dotnet-ef` (optional) | 10.x | Creating EF Core migrations: `dotnet tool install --global dotnet-ef` |
+| `dotnet-ef` | 10.x | Creating EF Core migrations: `dotnet tool install --global dotnet-ef` |
 
 ## Create a solution
 
@@ -31,7 +31,8 @@ docker compose -f deploy/docker-compose.yml up --build
 | --- | --- |
 | API | http://localhost:8080 |
 | OpenAPI document | http://localhost:8080/openapi/v1.json |
-| Health check | http://localhost:8080/health |
+| Health probes | http://localhost:8080/health/live, http://localhost:8080/health/ready |
+| OpenTelemetry dashboard (traces, metrics, logs) | http://localhost:18888 |
 
 ### API on your machine, database in Docker
 
@@ -40,22 +41,31 @@ docker compose -f deploy/docker-compose.yml up -d db
 dotnet run --project src/Lab.Api
 ```
 
-The `http` launch profile listens on http://localhost:5080 and uses the connection string in `appsettings.Development.json`, which matches the Compose database.
+The `http` launch profile listens on http://localhost:5080 and uses the connection string in `appsettings.Development.json`, which matches the Compose database. Migrations are applied at startup.
 
 ### Try the endpoints
 
-[`src/Lab.Api/Lab.Api.http`](../../src/Lab.Api/Lab.Api.http) contains one request per sample scenario (201, 400, 404, 409, health).
+Reads are public. Writes require a token carrying the `items:write` scope; locally, `dotnet user-jwts` creates one (see [Security](security.md#locally-dotnet-user-jwts)):
 
 ```bash
+dotnet user-jwts create --project src/Lab.Api --scope items:write    # prints the token
+
 curl -i -X POST http://localhost:5080/items \
+  -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{ "title": "First item" }'
+
+curl -i "http://localhost:5080/items?page=1&pageSize=20"
 ```
+
+[`src/Lab.Api/Lab.Api.http`](../../src/Lab.Api/Lab.Api.http) contains one request per sample scenario (201, 400, 401, 404, 409, list, health): paste the token into its `@token` variable.
 
 ## First steps on a new solution
 
-1. **Replace the sample.** The `Item` entity and the `CreateItem` / `GetItem` slices show every convention end to end. Replace them with your first use case following [Adding a feature](adding-a-feature.md), then delete the matching tests and requests.
-2. **Switch to migrations.** In Development the schema is created with `EnsureCreated`. Once your model is in place, add the first migration and remove the call to `EnsureDatabaseCreatedAsync` from `Program.cs`. See [Persistence › Migrations](persistence.md#migrations).
-3. **Review configuration.** The credentials in `appsettings.Development.json` and `deploy/docker-compose.yml` are for local use only. See [Configuration](configuration.md).
-4. **Rewrite the README** to describe your service, and record significant decisions as ADRs in [`docs/adr`](../adr/README.md).
-5. **Adapt user-facing messages.** The sample validation and error messages are in French.
+1. **Replace the sample.** The `Item` entity and the `CreateItem` / `GetItem` / `ListItems` slices show every convention end to end. Replace them with your first use case following [Adding a feature](adding-a-feature.md), then delete the matching tests and requests.
+2. **Start from your own initial migration.** Once your model is in place, delete the `Common/Persistence/Migrations` folder and generate your own `InitialCreate`. See [Persistence › Migrations](persistence.md#migrations).
+3. **Plug in your identity provider.** Fill in `Authentication:Schemes:Bearer` (authority, audience) and rename the scopes in [`AuthorizationPolicies`](../../src/Lab.Api/Common/Security/AuthorizationPolicies.cs). See [Security](security.md).
+4. **Review configuration.** The credentials in `appsettings.Development.json` and `deploy/docker-compose.yml` are for local use only; adjust the rate limit and CORS origins. See [Configuration](configuration.md).
+5. **Send telemetry** to your tool with `OTEL_EXPORTER_OTLP_ENDPOINT`. See [Observability](observability.md).
+6. **Rewrite the README** to describe your service, and record significant decisions as ADRs in [`docs/adr`](../adr/README.md).
+7. **Adapt user-facing messages.** The sample validation and error messages are in French.

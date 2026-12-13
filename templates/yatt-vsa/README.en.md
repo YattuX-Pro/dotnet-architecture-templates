@@ -14,10 +14,12 @@ dotnet new yatt-vsa -o Contoso.Orders
 ## Features
 
 - **One slice per use case**: `Features/<Feature>/<UseCase>/<UseCase>.cs` holds the endpoint, message, validator, handler and response. Adding a slice changes no other file.
-- **Direct data access**: handlers use `AppDbContext` (EF Core, PostgreSQL), with projections and `AsNoTracking` for reads. No repositories, no Unit of Work.
+- **Direct data access**: handlers use `AppDbContext` (EF Core, PostgreSQL), with projections and `AsNoTracking` for reads. No repositories, no Unit of Work. Versioned EF Core migrations, automatic retry on transient errors, uniqueness enforced by indexes, paged lists.
 - **In-house mediator** (`ISender`) with a pipeline of behaviors: structured logging and FluentValidation. No dependency on MediatR.
 - **Protected domain**: business rules stay in the entities under `Domain/`, free of EF Core and ASP.NET Core.
 - **Uniform error contract**: typed exceptions mapped to RFC 9457 `ProblemDetails` (400, 404, 409, 500), with `instance` and `traceId`.
+- **Secure by default**: validated JWT tokens (`dotnet user-jwts` locally, your identity provider in production), scope-based authorization on writes, rate limiting with 429 ProblemDetails, CORS closed except for listed origins.
+- **Observability**: OpenTelemetry traces, metrics and logs exported over OTLP, JSON logs in production, separate `/health/live` and `/health/ready` probes.
 - **Enforced architecture rules**: no slice depends on another, slice structure and naming, `Common/` folders.
 - **Three test suites**: unit, architecture (NetArchTest) and integration (WebApplicationFactory + Testcontainers).
 - **Engineering baseline**: Central Package Management, nullable reference types, warnings as errors, Dockerfile, Docker Compose, GitHub Actions CI and Dependabot.
@@ -27,13 +29,17 @@ dotnet new yatt-vsa -o Contoso.Orders
 **Prerequisites:** [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and Docker.
 
 ```bash
-# API and PostgreSQL in containers
+# API, PostgreSQL and the OpenTelemetry dashboard in containers
 docker compose -f deploy/docker-compose.yml up --build
-# API: http://localhost:8080   OpenAPI: /openapi/v1.json   Health: /health
+# API: http://localhost:8080   OpenAPI: /openapi/v1.json   Health: /health/live, /health/ready
+# Traces, metrics and logs: http://localhost:18888
 
 # Or the API on your machine, the database in Docker
 docker compose -f deploy/docker-compose.yml up -d db
 dotnet run --project src/Lab.Api        # http://localhost:5080
+
+# A token for writes (items:write scope)
+dotnet user-jwts create --project src/Lab.Api --scope items:write
 
 # Build and test
 dotnet build Lab.slnx
@@ -50,9 +56,10 @@ flowchart LR
         direction TB
         C["CreateItem<br/>endpoint, command, validator, handler"]
         G["GetItem<br/>endpoint, query, handler"]
+        L["ListItems<br/>endpoint, paged query, handler"]
     end
     Features --> Domain["Domain<br/>entities and business rules"]
-    Features --> Common["Common<br/>ISender, behaviors, endpoints,<br/>errors, AppDbContext"]
+    Features --> Common["Common<br/>ISender, behaviors, endpoints, errors,<br/>AppDbContext, security, observability"]
     Common --> Domain
 ```
 
@@ -66,13 +73,14 @@ Details: [docs/en/architecture.md](docs/en/architecture.md).
 ├── src/Lab.Api/
 │   ├── Features/<Feature>/<UseCase>/   One slice: endpoint, message, validator, handler, response
 │   ├── Domain/                         Entities and business rules
-│   ├── Common/                         Mediator, behaviors, endpoints, exceptions, persistence
+│   ├── Common/                         Mediator, behaviors, endpoints, exceptions, persistence and migrations,
+│   │                                   paging, security, rate limiting, observability
 │   └── Program.cs                      Composition root
 ├── tests/
 │   ├── Lab.UnitTests/                  Entities, validators, behaviors, mediator
 │   ├── Lab.ArchitectureTests/          Slice isolation and structure
-│   └── Lab.IntegrationTests/           Slices end to end against PostgreSQL (Testcontainers)
-├── deploy/docker-compose.yml           API + PostgreSQL for local runs
+│   └── Lab.IntegrationTests/           Slices end to end against PostgreSQL (Testcontainers), security, health
+├── deploy/docker-compose.yml           API + PostgreSQL + OpenTelemetry dashboard for local runs
 └── docs/                               Reference documentation and ADRs
 ```
 
@@ -89,7 +97,9 @@ Create `src/Lab.Api/Features/Items/RenameItem/RenameItem.cs` with `RenameItemCom
 | [Getting started](docs/en/getting-started.md) | Install, generate, run, first steps |
 | [Architecture](docs/en/architecture.md) | Slice anatomy, sharing code, pipeline, enforced rules |
 | [Adding a feature](docs/en/adding-a-feature.md) | New slice, new feature with its entity |
-| [Persistence](docs/en/persistence.md) | `AppDbContext` in handlers, transactions, migrations |
+| [Persistence](docs/en/persistence.md) | `AppDbContext` in handlers, transactions, paging, migrations |
+| [Security](docs/en/security.md) | JWT tokens, scopes, rate limiting, CORS |
+| [Observability](docs/en/observability.md) | OpenTelemetry, structured logs, health probes |
 | [Error handling](docs/en/error-handling.md) | Exception types, ProblemDetails contract |
 | [Testing](docs/en/testing.md) | Test suites, Testcontainers, coverage |
 | [Configuration](docs/en/configuration.md) | Settings, environments, Docker, build and packages |
@@ -103,6 +113,8 @@ Create `src/Lab.Api/Features/Items/RenameItem/RenameItem.cs` with `RenameItemCom
 | Runtime | .NET 10, ASP.NET Core Minimal APIs |
 | Persistence | EF Core 10, Npgsql, PostgreSQL 17 |
 | Validation | FluentValidation 12 |
+| Security | JWT bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`), ASP.NET Core rate limiting |
+| Observability | OpenTelemetry (OTLP), Aspire dashboard locally |
 | API description | `Microsoft.AspNetCore.OpenApi` |
 | Testing | xUnit v3 on Microsoft.Testing.Platform, Shouldly, NetArchTest, Testcontainers |
 | Delivery | Multi-stage Docker image, Docker Compose, GitHub Actions, Dependabot |

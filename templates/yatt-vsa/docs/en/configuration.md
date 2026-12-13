@@ -10,8 +10,19 @@ The API uses the standard ASP.NET Core configuration stack: `appsettings.json`, 
 | --- | --- | --- | --- |
 | `ConnectionStrings:Database` | Yes | `appsettings.Development.json` (local only) | Npgsql connection string. Startup fails with `InvalidOperationException` if missing. |
 | `Logging:LogLevel:*` | No | `appsettings.json` | `Information` by default, `Warning` for `Microsoft.AspNetCore` |
+| `Logging:Console:FormatterName` | No | `appsettings.json` / `.Development.json` | `json` (one JSON line per log); `simple` in Development |
 | `AllowedHosts` | No | `appsettings.json` | `*` |
-| `ASPNETCORE_ENVIRONMENT` | No | Launch profile / Compose | `Development` enables OpenAPI and schema creation |
+| `Authentication:Schemes:Bearer:Authority` | In production | Environment variables | Identity provider that issues tokens. See [Security](security.md) |
+| `Authentication:Schemes:Bearer:ValidIssuer` | Yes | `appsettings.Development.json` (`dotnet-user-jwts`) | Expected token issuer |
+| `Authentication:Schemes:Bearer:ValidAudiences` | Yes | `appsettings.Development.json` (`http://localhost:5080`) | Accepted audiences |
+| `Cors:AllowedOrigins` | No | `appsettings.json` (empty) / `.Development.json` | Allowed browser origins |
+| `RateLimiting:PermitLimit` | No | `appsettings.json` (`100`) | Requests per client and window, from 1 to 100,000 |
+| `RateLimiting:WindowSeconds` | No | `appsettings.json` (`60`) | Window length, from 1 to 3,600 |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | No | Environment variables | Enables OpenTelemetry export. See [Observability](observability.md) |
+| `OTEL_SERVICE_NAME` | No | Environment variables | Service name in the observability tool |
+| `ASPNETCORE_ENVIRONMENT` | No | Launch profile / Compose | `Development` enables OpenAPI and applying migrations at startup |
+
+Typed options (such as `RateLimiting`) are validated **at startup** (`ValidateDataAnnotations().ValidateOnStart()`): an invalid value stops the application with a clear message, instead of failing on the first call.
 
 Environment variables use `__` as the section separator:
 
@@ -26,8 +37,10 @@ The credentials committed in `appsettings.Development.json` and `deploy/docker-c
 | Behavior | Development | Other environments |
 | --- | --- | --- |
 | OpenAPI document at `/openapi/v1.json` | Enabled | Disabled |
-| Schema creation (`EnsureCreated`) at startup | Enabled | Disabled |
-| `/health` | Enabled | Enabled |
+| Applying migrations at startup | Enabled | Disabled (deployment pipeline step) |
+| Console log format | `simple` | `json` |
+| `/health/live`, `/health/ready` | Enabled | Enabled |
+| Authentication, authorization, rate limiting | Same | Same |
 | Exception handling and ProblemDetails | Same | Same |
 
 ## Ports
@@ -37,6 +50,7 @@ The credentials committed in `appsettings.Development.json` and `deploy/docker-c
 | `dotnet run` (`http` launch profile) | http://localhost:5080 |
 | Container (`ASPNETCORE_HTTP_PORTS` default) | 8080 |
 | PostgreSQL in Compose | localhost:5432 |
+| OpenTelemetry dashboard in Compose | http://localhost:18888 (UI), localhost:4317 (OTLP receiver) |
 
 ## Docker
 
@@ -57,7 +71,8 @@ docker build -f src/Lab.Api/Dockerfile -t lab-api .
 | Service | Image | Notes |
 | --- | --- | --- |
 | `db` | `postgres:17-alpine` | Database `lab`, user `lab`; data in the `db-data` volume; `pg_isready` health check |
-| `api` | Built from the Dockerfile | Waits for `db` to be healthy; `Development` environment; port 8080 |
+| `dashboard` | `mcr.microsoft.com/dotnet/aspire-dashboard` | Receives and displays traces, metrics and logs; port 18888 |
+| `api` | Built from the Dockerfile | Waits for `db` to be healthy; `Development` environment; exports its telemetry to `dashboard`; reads your user secrets to accept `dotnet user-jwts` tokens; port 8080 |
 
 ```bash
 docker compose -f deploy/docker-compose.yml up --build      # API + database
@@ -90,7 +105,9 @@ Versions are managed centrally in [`Directory.Packages.props`](../../Directory.P
 <PackageReference Include="FluentValidation" />
 ```
 
-To add a package, declare its `PackageVersion` in the matching group of `Directory.Packages.props`, then reference it from the project. [Dependabot](../../.github/dependabot.yml) proposes grouped NuGet updates weekly and GitHub Actions updates monthly.
+To add a package, declare its `PackageVersion` in the matching group of `Directory.Packages.props`, then reference it from the project.
+
+`CentralPackageTransitivePinningEnabled` is on: a version declared in `Directory.Packages.props` also applies when the package only arrives as another package's dependency. This is how a vulnerability in a transitive dependency is fixed without waiting for the library that brings it. Example in the file: `Microsoft.Bcl.Cryptography`, brought in a vulnerable version by the JWT stack and pinned to a fixed version. Because NuGet security warnings (`NU1903`) are errors, a vulnerable dependency fails the build. [Dependabot](../../.github/dependabot.yml) proposes grouped NuGet updates weekly and GitHub Actions updates monthly.
 
 ## SDK
 

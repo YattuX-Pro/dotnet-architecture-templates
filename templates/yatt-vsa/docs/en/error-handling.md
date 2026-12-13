@@ -13,8 +13,18 @@ Shared exceptions live in [`Common/Exceptions`](../../src/Lab.Api/Common/Excepti
 | `FluentValidation.ValidationException` | `ValidationBehavior` | The message has an invalid shape; carries every failure | 400 (`ValidationProblemDetails`) |
 | `DomainException` | Entities | A business invariant is violated | 400 |
 | `NotFoundException(resourceName, key)` | Handlers | The requested resource does not exist | 404 |
-| `ConflictException` | Handlers | The request conflicts with current state (for example a duplicate title) | 409 |
+| `ConflictException` | Handlers | The request conflicts with current state (for example a duplicate title, detected by the handler or by the unique index) | 409 |
 | Any other exception | Anywhere | An unexpected fault | 500 |
+
+Three other error responses come from the HTTP pipeline rather than from an exception. They use the same ProblemDetails format, with `instance` and `traceId`:
+
+| Status | Produced by | When |
+| --- | --- | --- |
+| 401 | Authentication + `UseStatusCodePages` | Missing, expired or invalid token on a protected endpoint |
+| 403 | Authorization + `UseStatusCodePages` | Valid token without the required scope |
+| 429 | Rate limiting (`OnRejected`) | Client quota exceeded; `Retry-After` header |
+
+See [Security](security.md).
 
 Guidelines:
 

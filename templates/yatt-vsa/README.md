@@ -14,10 +14,12 @@ dotnet new yatt-vsa -o Contoso.Orders
 ## Fonctionnalités
 
 - **Une slice par cas d'utilisation** : `Features/<Feature>/<Cas>/<Cas>.cs` contient l'endpoint, le message, le validateur, le handler et la réponse. Ajouter une slice ne modifie aucun autre fichier.
-- **Accès direct aux données** : les handlers utilisent `AppDbContext` (EF Core, PostgreSQL), avec projections et `AsNoTracking` pour les lectures. Ni dépôt ni Unit of Work.
+- **Accès direct aux données** : les handlers utilisent `AppDbContext` (EF Core, PostgreSQL), avec projections et `AsNoTracking` pour les lectures. Ni dépôt ni Unit of Work. Migrations EF Core versionnées, reprise automatique sur erreur transitoire, unicité garantie par index, listes paginées.
 - **Médiateur maison** (`ISender`) avec un pipeline de behaviors : journalisation structurée et FluentValidation. Aucune dépendance à MediatR.
 - **Domaine protégé** : les règles métier restent dans les entités de `Domain/`, sans EF Core ni ASP.NET Core.
 - **Contrat d'erreur uniforme** : exceptions typées traduites en `ProblemDetails` RFC 9457 (400, 404, 409, 500), avec `instance` et `traceId`.
+- **Sécurité par défaut** : jetons JWT vérifiés (`dotnet user-jwts` en local, votre fournisseur d'identité en production), autorisation par scope sur les écritures, limitation de débit avec 429 ProblemDetails, CORS fermé sauf origines listées.
+- **Observabilité** : traces, métriques et logs OpenTelemetry exportés en OTLP, logs JSON en production, sondes `/health/live` et `/health/ready` séparées.
 - **Règles d'architecture vérifiées** : une slice ne dépend d'aucune autre, structure et nommage des slices, dossiers de `Common/`.
 - **Trois suites de tests** : unitaires, d'architecture (NetArchTest) et d'intégration (WebApplicationFactory + Testcontainers).
 - **Socle d'ingénierie** : Central Package Management, types référence nullables, avertissements traités comme erreurs, Dockerfile, Docker Compose, CI GitHub Actions et Dependabot.
@@ -27,13 +29,17 @@ dotnet new yatt-vsa -o Contoso.Orders
 **Prérequis :** [SDK .NET 10](https://dotnet.microsoft.com/download/dotnet/10.0) et Docker.
 
 ```bash
-# API et PostgreSQL dans des conteneurs
+# API, PostgreSQL et tableau de bord OpenTelemetry dans des conteneurs
 docker compose -f deploy/docker-compose.yml up --build
-# API : http://localhost:8080   OpenAPI : /openapi/v1.json   Santé : /health
+# API : http://localhost:8080   OpenAPI : /openapi/v1.json   Santé : /health/live, /health/ready
+# Traces, métriques et logs : http://localhost:18888
 
 # Ou l'API sur la machine, la base dans Docker
 docker compose -f deploy/docker-compose.yml up -d db
 dotnet run --project src/Lab.Api        # http://localhost:5080
+
+# Un jeton pour les écritures (scope items:write)
+dotnet user-jwts create --project src/Lab.Api --scope items:write
 
 # Compiler et tester
 dotnet build Lab.slnx
@@ -50,9 +56,10 @@ flowchart LR
         direction TB
         C["CreateItem<br/>endpoint, commande, validateur, handler"]
         G["GetItem<br/>endpoint, requête, handler"]
+        L["ListItems<br/>endpoint, requête paginée, handler"]
     end
     Features --> Domain["Domain<br/>entités et règles métier"]
-    Features --> Common["Common<br/>ISender, behaviors, endpoints,<br/>erreurs, AppDbContext"]
+    Features --> Common["Common<br/>ISender, behaviors, endpoints, erreurs,<br/>AppDbContext, sécurité, observabilité"]
     Common --> Domain
 ```
 
@@ -66,13 +73,14 @@ Détails : [docs/architecture.md](docs/architecture.md).
 ├── src/Lab.Api/
 │   ├── Features/<Feature>/<Cas>/   Une slice : endpoint, message, validateur, handler, réponse
 │   ├── Domain/                     Entités et règles métier
-│   ├── Common/                     Médiateur, behaviors, endpoints, exceptions, persistance
+│   ├── Common/                     Médiateur, behaviors, endpoints, exceptions, persistance et migrations,
+│   │                               pagination, sécurité, limitation de débit, observabilité
 │   └── Program.cs                  Composition root
 ├── tests/
 │   ├── Lab.UnitTests/              Entités, validateurs, behaviors, médiateur
 │   ├── Lab.ArchitectureTests/      Isolation et structure des slices
-│   └── Lab.IntegrationTests/       Slices de bout en bout contre PostgreSQL (Testcontainers)
-├── deploy/docker-compose.yml       API + PostgreSQL pour l'exécution locale
+│   └── Lab.IntegrationTests/       Slices de bout en bout contre PostgreSQL (Testcontainers), sécurité, santé
+├── deploy/docker-compose.yml       API + PostgreSQL + tableau de bord OpenTelemetry pour l'exécution locale
 └── docs/                           Documentation de référence et ADR
 ```
 
@@ -89,7 +97,9 @@ Créez `src/Lab.Api/Features/Items/RenameItem/RenameItem.cs` avec `RenameItemCom
 | [Démarrage](docs/getting-started.md) | Installer, générer, lancer, premières étapes |
 | [Architecture](docs/architecture.md) | Anatomie d'une slice, partage de code, pipeline, règles vérifiées |
 | [Ajouter une feature](docs/adding-a-feature.md) | Nouvelle slice, nouvelle feature avec son entité |
-| [Persistance](docs/persistence.md) | `AppDbContext` dans les handlers, transactions, migrations |
+| [Persistance](docs/persistence.md) | `AppDbContext` dans les handlers, transactions, pagination, migrations |
+| [Sécurité](docs/security.md) | Jetons JWT, scopes, limitation de débit, CORS |
+| [Observabilité](docs/observability.md) | OpenTelemetry, logs structurés, sondes de santé |
 | [Gestion des erreurs](docs/error-handling.md) | Types d'exceptions, contrat ProblemDetails |
 | [Tests](docs/testing.md) | Suites de tests, Testcontainers, couverture |
 | [Configuration](docs/configuration.md) | Paramètres, environnements, Docker, build et packages |
@@ -103,6 +113,8 @@ Créez `src/Lab.Api/Features/Items/RenameItem/RenameItem.cs` avec `RenameItemCom
 | Runtime | .NET 10, ASP.NET Core Minimal APIs |
 | Persistance | EF Core 10, Npgsql, PostgreSQL 17 |
 | Validation | FluentValidation 12 |
+| Sécurité | JWT Bearer (`Microsoft.AspNetCore.Authentication.JwtBearer`), rate limiting ASP.NET Core |
+| Observabilité | OpenTelemetry (OTLP), tableau de bord Aspire en local |
 | Description de l'API | `Microsoft.AspNetCore.OpenApi` |
 | Tests | xUnit v3 sur Microsoft.Testing.Platform, Shouldly, NetArchTest, Testcontainers |
 | Livraison | Image Docker multi-étapes, Docker Compose, GitHub Actions, Dependabot |

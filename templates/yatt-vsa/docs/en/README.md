@@ -7,7 +7,9 @@
 | [Getting started](getting-started.md) | Prerequisites, generating a solution, running locally, first steps |
 | [Architecture](architecture.md) | Slice anatomy, `Common/` and `Domain/`, request flow, enforced rules |
 | [Adding a feature](adding-a-feature.md) | New slice on an existing feature; new feature with its entity |
-| [Persistence](persistence.md) | `AppDbContext` in handlers, reads, writes, transactions, migrations |
+| [Persistence](persistence.md) | `AppDbContext` in handlers, reads, writes, transactions, paging, migrations |
+| [Security](security.md) | JWT tokens, scope-based authorization, rate limiting, CORS, middleware order |
+| [Observability](observability.md) | OpenTelemetry traces, metrics and logs, JSON logs, health probes |
 | [Error handling](error-handling.md) | Exception types, exception handlers, ProblemDetails contract |
 | [Testing](testing.md) | Unit, architecture and integration suites; Testcontainers; coverage |
 | [Configuration](configuration.md) | Settings, environments, ports, Docker, build settings, package management |
