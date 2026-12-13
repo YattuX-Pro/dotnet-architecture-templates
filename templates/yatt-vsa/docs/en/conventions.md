@@ -4,8 +4,8 @@
 
 ## Code organization
 
-- One slice per folder: `Features/<Feature>/<UseCase>/<UseCase>.cs` groups the message, response, validator, handler and endpoint of the use case. This is the only exception to the one-type-per-file rule.
-- Everywhere else (`Domain/`, `Common/`), one type per file, named after the type.
+- One type per file, everywhere, named after the type. No exception: a slice also follows the CQRS pattern, with one file for the command or query, one per DTO, one for the validator, one for the handler and one for the endpoint.
+- One slice per folder: `Features/<Feature>/<UseCase>/`, holding every file of the use case, grouped by feature.
 - File-scoped namespaces; the namespace matches the folder path.
 - Under `Common/`, one folder per technical role (`Messaging`, `Behaviors`, `Endpoints`, `Exceptions`, `ExceptionHandlers`, `Persistence`).
 - Each technical area exposes an `Add<Area>()` extension method (`AddMessaging`, `AddPersistence`, `AddEndpoints`) called from `Program.cs`.
@@ -16,10 +16,11 @@ These rules are enforced by the architecture tests described in [Architecture â€
 
 | Type | Pattern | Example |
 | --- | --- | --- |
-| Slice (folder and file) | `<Verb><Noun>` | `CreateItem` |
+| Slice (folder) | `<Verb><Noun>` | `CreateItem` |
 | Command | `<UseCase>Command` | `CreateItemCommand` |
 | Query | `<UseCase>Query` | `GetItemQuery` |
 | Response | `<UseCase>Response` | `CreateItemResponse` |
+| Other slice DTO | Business name | `ItemSummary` |
 | Validator | `<UseCase>Validator` | `CreateItemValidator` |
 | Handler | `<UseCase>Handler` | `CreateItemHandler` |
 | Endpoint | `<UseCase>Endpoint` | `CreateItemEndpoint` |

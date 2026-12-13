@@ -65,7 +65,7 @@ If this becomes frequent, a `TransactionBehavior` in `Common/Behaviors` can wrap
 
 ## Paged reads
 
-A list never returns the whole table: [`ListItems`](../../src/Lab.Api/Features/Items/ListItems/ListItems.cs) reads one page at a time and returns a [`PagedResponse<T>`](../../src/Lab.Api/Common/Pagination/PagedResponse.cs) (`items`, `page`, `pageSize`, `totalCount`, `totalPages`, `hasNextPage`). The validator caps `pageSize` at [`Paging.MaxPageSize`](../../src/Lab.Api/Common/Pagination/Paging.cs) (100).
+A list never returns the whole table: [`ListItems`](../../src/Lab.Api/Features/Items/ListItems/ListItemsHandler.cs) reads one page at a time and returns a [`PagedResponse<T>`](../../src/Lab.Api/Common/Pagination/PagedResponse.cs) (`items`, `page`, `pageSize`, `totalCount`, `totalPages`, `hasNextPage`). The validator caps `pageSize` at [`Paging.MaxPageSize`](../../src/Lab.Api/Common/Pagination/Paging.cs) (100).
 
 - **A total order is required**: `OrderByDescending(CreatedAt).ThenByDescending(Id)`. Without a tie-breaker, two rows with the same date can swap places between pages.
 - **Offset paging** (`Skip`/`Take`): simple and enough for a few thousand pages. For very large tables or infinite scrolling, switch to cursor paging (`WHERE (CreatedAt, Id) < (@lastCreatedAt, @lastId)`), whose cost does not depend on page depth.

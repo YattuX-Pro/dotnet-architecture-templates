@@ -2,29 +2,47 @@
 
 [Français](../adding-a-feature.md) | **English**
 
-A use case is a slice: one folder, one file. This page shows a command on an existing feature, then a new feature with its entity.
+A use case is a slice: one folder, with one file per type inside (command or query, DTOs, validator, handler, endpoint). This page shows a command on an existing feature, then a new feature with its entity.
 
 ## New slice: rename an item
 
-### 1. Create the slice file
+### 1. Create the slice files
 
-`src/Lab.Api/Features/Items/RenameItem/RenameItem.cs`:
+Folder `src/Lab.Api/Features/Items/RenameItem/`, one file per type (CQRS pattern). All files share the slice namespace.
+
+`RenameItemCommand.cs`, the command: what the caller asks for:
 
 ```csharp
-using FluentValidation;
-using Lab.Api.Common.Endpoints;
-using Lab.Api.Common.Exceptions;
 using Lab.Api.Common.Messaging;
-using Lab.Api.Common.Persistence;
-using Lab.Api.Common.Security;
-using Lab.Api.Domain.Items;
-using Microsoft.EntityFrameworkCore;
 
 namespace Lab.Api.Features.Items.RenameItem;
 
 public sealed record RenameItemCommand(Guid Id, string Title) : IRequest<RenameItemResponse>;
+```
+
+`RenameItemBody.cs`, the JSON body of the HTTP request (the id comes from the route):
+
+```csharp
+namespace Lab.Api.Features.Items.RenameItem;
+
+public sealed record RenameItemBody(string Title);
+```
+
+`RenameItemResponse.cs`, the DTO returned by the API:
+
+```csharp
+namespace Lab.Api.Features.Items.RenameItem;
 
 public sealed record RenameItemResponse(Guid Id, string Title);
+```
+
+`RenameItemValidator.cs`, the shape rules:
+
+```csharp
+using FluentValidation;
+using Lab.Api.Domain.Items;
+
+namespace Lab.Api.Features.Items.RenameItem;
 
 public sealed class RenameItemValidator : AbstractValidator<RenameItemCommand>
 {
@@ -35,6 +53,18 @@ public sealed class RenameItemValidator : AbstractValidator<RenameItemCommand>
             .MaximumLength(Item.TitleMaxLength).WithMessage($"Le titre ne doit pas dépasser {Item.TitleMaxLength} caractères.");
     }
 }
+```
+
+`RenameItemHandler.cs`, the use case:
+
+```csharp
+using Lab.Api.Common.Exceptions;
+using Lab.Api.Common.Messaging;
+using Lab.Api.Common.Persistence;
+using Lab.Api.Domain.Items;
+using Microsoft.EntityFrameworkCore;
+
+namespace Lab.Api.Features.Items.RenameItem;
 
 public sealed class RenameItemHandler(AppDbContext db) : IRequestHandler<RenameItemCommand, RenameItemResponse>
 {
@@ -58,6 +88,16 @@ public sealed class RenameItemHandler(AppDbContext db) : IRequestHandler<RenameI
         return new RenameItemResponse(item.Id, item.Title);
     }
 }
+```
+
+`RenameItemEndpoint.cs`, the HTTP route, which only talks to `ISender`:
+
+```csharp
+using Lab.Api.Common.Endpoints;
+using Lab.Api.Common.Messaging;
+using Lab.Api.Common.Security;
+
+namespace Lab.Api.Features.Items.RenameItem;
 
 public sealed class RenameItemEndpoint : IEndpoint
 {
@@ -71,10 +111,7 @@ public sealed class RenameItemEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
 }
-
-public sealed record RenameItemBody(string Title);
 ```
-
 `RequireAuthorization` is mandatory on a slice that writes: without it, `EndpointSecurityConventionTests` fails. `Produces...` describes the error responses in the OpenAPI document.
 
 Nothing else to wire: the endpoint, handler and validator are discovered at startup, and the pipeline (logging, validation) applies.
@@ -96,13 +133,14 @@ Also add a request to `src/Lab.Api/Lab.Api.http`.
 3. **DbSet**: add `public DbSet<Project> Projects => Set<Project>();` to `AppDbContext`.
 4. **Migration**: `dotnet ef migrations add AddProjects --project src/Lab.Api --output-dir Common/Persistence/Migrations` (see [Persistence › Migrations](persistence.md#migrations)). Without it, `MigrationTests` fails.
 5. **Permission**: add `ProjectsWrite = "projects:write"` to [`AuthorizationPolicies`](../../src/Lab.Api/Common/Security/AuthorizationPolicies.cs) and its policy in `AddSecurity` (see [Security](security.md#authorization-one-scope-per-permission)).
-6. **Slices**: `Features/Projects/CreateProject/CreateProject.cs`, `Features/Projects/GetProject/GetProject.cs`, following the model above.
+6. **Slices**: the `Features/Projects/CreateProject/` and `Features/Projects/GetProject/` folders, one file per type, following the model above.
 
 ## Rules
 
 The architecture tests enforce them:
 
 - One folder per slice, `Features/<Feature>/<UseCase>/`, and a message named `<UseCase>Command` or `<UseCase>Query`.
+- One type per file, named after the type.
 - Exactly one handler per message and one endpoint per slice (`<UseCase>Endpoint`), inside the slice.
 - No reference to another slice. Shared code moves to `Domain/` or `Common/` (see [Architecture › Sharing code between slices](architecture.md#sharing-code-between-slices)).
 - Endpoints go through `ISender`.
